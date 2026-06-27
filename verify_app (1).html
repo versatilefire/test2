@@ -1,0 +1,1607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Verify">
+<title>Verify by Versatile</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#0f1117;--bg2:#181c26;--bg3:#1e2330;--bg4:#242a3a;--card:#1a1f2e;
+  --border:rgba(255,255,255,0.08);--border2:rgba(255,255,255,0.14);
+  --accent:#3b6ff5;--accent2:#2a54d4;--accent-glow:rgba(59,111,245,0.25);
+  --pass:#22c55e;--pass-bg:rgba(34,197,94,0.12);--pass-border:rgba(34,197,94,0.3);
+  --fail:#ef4444;--fail-bg:rgba(239,68,68,0.12);--fail-border:rgba(239,68,68,0.3);
+  --notest:#f59e0b;--notest-bg:rgba(245,158,11,0.12);--notest-border:rgba(245,158,11,0.3);
+  --text:#f0f2f8;--text2:#8b92a8;--text3:#555d75;
+  --radius:8px;--radius-lg:12px;--radius-xl:16px;
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  --shadow:0 4px 24px rgba(0,0,0,0.4);--shadow-sm:0 2px 8px rgba(0,0,0,0.3);
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.5;overscroll-behavior:none;}
+button{font-family:var(--font);cursor:pointer;}
+input,select,textarea{font-family:var(--font);}
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px;}
+.screen{display:none;height:100vh;flex-direction:column;overflow:hidden;}
+.screen.active{display:flex;}
+
+/* LOGIN */
+#screen-login{align-items:center;justify-content:center;background:var(--bg);}
+.login-box{width:100%;max-width:380px;padding:2rem;background:var(--card);border:0.5px solid var(--border2);border-radius:var(--radius-xl);box-shadow:var(--shadow);}
+.login-logo{display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:2rem;}
+.login-logo-text{font-size:22px;font-weight:700;color:var(--text);letter-spacing:-0.5px;}
+.login-logo-sub{font-size:11px;color:var(--text3);letter-spacing:.08em;text-transform:uppercase;}
+.login-form{display:flex;flex-direction:column;gap:12px;}
+.login-form label{font-size:12px;color:var(--text2);display:block;margin-bottom:3px;}
+
+/* TOPBAR */
+.topbar{flex-shrink:0;background:var(--bg2);border-bottom:0.5px solid var(--border);padding:0 1rem;height:52px;display:flex;align-items:center;gap:10px;z-index:100;}
+.topbar-logo-text{font-size:15px;font-weight:700;color:var(--text);letter-spacing:-0.3px;}
+.topbar-spacer{flex:1;}
+.topbar-user{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:var(--radius);cursor:pointer;}
+.topbar-user:hover{background:var(--bg3);}
+.topbar-user .avatar{width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;}
+.topbar-user .uname{font-size:13px;color:var(--text2);}
+.topbar-back{display:flex;align-items:center;gap:6px;padding:5px 8px;background:none;border:none;color:var(--text2);font-size:13px;border-radius:var(--radius);}
+.topbar-back:hover{background:var(--bg3);color:var(--text);}
+.topbar-title{font-size:14px;font-weight:500;color:var(--text);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.admin-badge{font-size:10px;background:rgba(245,158,11,0.2);color:#f59e0b;border:0.5px solid rgba(245,158,11,0.4);padding:2px 7px;border-radius:20px;font-weight:600;letter-spacing:.04em;}
+
+/* BOTTOM NAV */
+.bottomnav{flex-shrink:0;background:var(--bg2);border-top:0.5px solid var(--border);display:flex;padding:4px 0 max(16px,env(safe-area-inset-bottom));z-index:100;}
+.bnav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;background:none;border:none;color:var(--text3);font-size:10px;letter-spacing:.02em;transition:color .15s;}
+.bnav-btn svg{width:22px;height:22px;}
+.bnav-btn.act{color:var(--accent);}
+
+/* SCROLL BODY */
+.scroll-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+.page-content{padding:1rem;padding-bottom:max(1rem,calc(env(safe-area-inset-bottom) + 1rem));max-width:720px;margin:0 auto;}
+
+/* CARDS */
+.card{background:var(--card);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:1.25rem;margin-bottom:.75rem;}
+.card-title{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:.75rem;}
+
+/* FORM */
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.ff{grid-column:1/-1;}
+.fl{display:flex;flex-direction:column;gap:4px;}
+.fl label{font-size:12px;color:var(--text2);}
+input[type=text],input[type=email],input[type=password],input[type=date],input[type=search],input[type=number],select,textarea{
+  background:var(--bg3);border:0.5px solid var(--border2);border-radius:var(--radius);
+  padding:9px 11px;font-size:14px;color:var(--text);width:100%;outline:none;transition:border-color .15s;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);}
+textarea{resize:vertical;min-height:64px;}
+select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px;}
+
+/* BUTTONS */
+.btn{padding:9px 16px;border-radius:var(--radius);border:none;font-size:13px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all .15s;font-family:var(--font);}
+.btn-primary{background:var(--accent);color:#fff;}
+.btn-primary:hover{background:var(--accent2);}
+.btn-secondary{background:var(--bg3);color:var(--text2);border:0.5px solid var(--border2);}
+.btn-secondary:hover{background:var(--bg4);color:var(--text);}
+.btn-danger{background:var(--fail-bg);color:var(--fail);border:0.5px solid var(--fail-border);}
+.btn-full{width:100%;justify-content:center;}
+.btn-sm{padding:6px 12px;font-size:12px;}
+.btn-icon{padding:7px;border-radius:var(--radius);background:var(--bg3);border:0.5px solid var(--border);color:var(--text2);}
+.btn-icon:hover{background:var(--bg4);color:var(--text);}
+
+/* BADGES */
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;}
+.badge-pass{background:var(--pass-bg);color:var(--pass);border:0.5px solid var(--pass-border);}
+.badge-fail{background:var(--fail-bg);color:var(--fail);border:0.5px solid var(--fail-border);}
+.badge-notest{background:var(--notest-bg);color:var(--notest);border:0.5px solid var(--notest-border);}
+.badge-info{background:rgba(59,111,245,0.12);color:#7aa3f8;border:0.5px solid rgba(59,111,245,0.3);}
+.badge-neutral{background:var(--bg3);color:var(--text2);border:0.5px solid var(--border2);}
+.badge-comm{background:#EBF4FF;color:#185FA5;border:0.5px solid #B5D4F4;}
+.badge-resi{background:#E8F5EE;color:#0F6E56;border:0.5px solid #9FE1CB;}
+.badge-mixed{background:#FDF3E3;color:#854F0B;border:0.5px solid #FAC775;}
+.badge-school{background:#EEEDFE;color:#3C3489;border:0.5px solid #CECBF6;}
+.badge-aged{background:#FBEAF0;color:#993556;border:0.5px solid #F4C0D1;}
+.badge-hotel{background:#FAECE7;color:#993C1D;border:0.5px solid #F0997B;}
+
+/* PROP LIST */
+.prop-item{display:flex;align-items:center;gap:12px;padding:1rem;background:var(--card);border:0.5px solid var(--border);border-radius:var(--radius-lg);margin-bottom:.6rem;cursor:pointer;transition:border-color .15s;}
+.prop-item:hover{border-color:var(--border2);}
+.prop-icon{width:40px;height:40px;border-radius:var(--radius);background:var(--accent);display:flex;align-items:center;justify-content:center;color:#fff;flex-shrink:0;font-size:16px;}
+.prop-info{flex:1;min-width:0;}
+.prop-name{font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.prop-sub{font-size:12px;color:var(--text2);}
+
+/* DETAIL TABS */
+.detail-tabs{display:flex;gap:4px;padding:8px 1rem;background:var(--bg2);border-bottom:0.5px solid var(--border);}
+.dtab{flex:1;padding:7px 8px;border:none;background:none;border-radius:var(--radius);font-size:12px;font-weight:500;color:var(--text3);transition:all .15s;font-family:var(--font);}
+.dtab.act{background:var(--bg4);color:var(--text);border:0.5px solid var(--border2);}
+
+/* TIMELINE */
+.timeline-item{display:flex;gap:14px;padding-bottom:1.25rem;position:relative;}
+.timeline-item::before{content:'';position:absolute;left:15px;top:28px;bottom:0;width:1px;background:var(--border);}
+.timeline-item:last-child::before{display:none;}
+.tl-dot{width:32px;height:32px;border-radius:50%;background:var(--bg3);border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:13px;}
+.tl-dot.pass{background:var(--pass-bg);border-color:var(--pass-border);}
+.tl-dot.fail{background:var(--fail-bg);border-color:var(--fail-border);}
+.tl-body{flex:1;padding-top:5px;}
+.tl-title{font-size:13px;font-weight:500;}
+.tl-meta{font-size:11px;color:var(--text2);margin-top:1px;}
+.tl-change{font-size:11px;color:var(--text3);margin-top:4px;padding:4px 8px;background:var(--bg3);border-radius:var(--radius);}
+
+/* ASSET CARDS */
+.asset-card{background:var(--card);border:0.5px solid var(--border);border-radius:var(--radius-lg);margin-bottom:.6rem;overflow:hidden;cursor:pointer;transition:border-color .15s;}
+.asset-card:hover{border-color:var(--border2);}
+.asset-card.pass{border-left:3px solid var(--pass);}
+.asset-card.fail{border-left:3px solid var(--fail);}
+.asset-card.notest{border-left:3px solid var(--notest);}
+.asset-card.pending{border-left:3px solid var(--border2);}
+.asset-header{display:flex;align-items:center;gap:10px;padding:.85rem 1rem;}
+.asset-num{font-size:11px;color:var(--text3);min-width:28px;}
+.asset-info{flex:1;min-width:0;}
+.asset-name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.asset-sub{font-size:11px;color:var(--text2);}
+.asset-prev-note{font-size:11px;color:var(--text3);padding:4px 1rem 8px;border-top:0.5px solid var(--border);background:var(--bg3);font-style:italic;}
+
+/* STATUS BUTTONS */
+.status-row{display:flex;gap:6px;}
+.st-btn{flex:1;padding:8px 6px;border-radius:var(--radius);border:0.5px solid var(--border2);background:var(--bg3);color:var(--text2);font-size:12px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:5px;transition:all .15s;font-family:var(--font);}
+.st-btn.pass-act{background:var(--pass-bg);color:var(--pass);border-color:var(--pass-border);}
+.st-btn.fail-act{background:var(--fail-bg);color:var(--fail);border-color:var(--fail-border);}
+.st-btn.notest-act{background:var(--notest-bg);color:var(--notest);border-color:var(--notest-border);}
+
+/* PHOTO ROW */
+.photo-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+.photo-thumb{width:56px;height:56px;object-fit:cover;border-radius:var(--radius);border:0.5px solid var(--border);cursor:pointer;}
+.photo-add{width:56px;height:56px;border-radius:var(--radius);border:0.5px dashed var(--border2);background:transparent;display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:22px;cursor:pointer;}
+
+/* CAT FILTER */
+.cat-filter-bar{display:flex;gap:6px;overflow-x:auto;padding:8px 1rem;background:var(--bg2);border-bottom:0.5px solid var(--border);-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+.cat-filter-bar::-webkit-scrollbar{display:none;}
+.cf-chip{flex-shrink:0;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:500;border:0.5px solid var(--border2);background:var(--bg3);color:var(--text2);cursor:pointer;transition:all .15s;font-family:var(--font);}
+.cf-chip.act{background:var(--accent-glow);color:#7aa3f8;border-color:rgba(59,111,245,0.4);}
+
+/* SORT ROW */
+.sort-row{display:flex;gap:6px;padding:6px 1rem;background:var(--bg2);border-bottom:0.5px solid var(--border);align-items:center;}
+.sort-label{font-size:11px;color:var(--text3);}
+.sort-btn{padding:4px 10px;border-radius:20px;font-size:11px;border:0.5px solid var(--border2);background:var(--bg3);color:var(--text2);cursor:pointer;font-family:var(--font);}
+.sort-btn.act{background:var(--bg4);color:var(--text);border-color:var(--border2);}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:500;display:none;align-items:flex-end;justify-content:center;}
+.modal-overlay.open{display:flex;}
+.modal-sheet{background:var(--bg2);border-radius:var(--radius-xl) var(--radius-xl) 0 0;width:100%;max-width:720px;max-height:90vh;display:flex;flex-direction:column;border-top:0.5px solid var(--border2);}
+.modal-handle{width:36px;height:4px;border-radius:2px;background:var(--border2);margin:10px auto 0;}
+.modal-header{display:flex;align-items:center;gap:10px;padding:.875rem 1rem;border-bottom:0.5px solid var(--border);}
+.modal-title{font-size:15px;font-weight:500;flex:1;}
+.modal-body{overflow-y:auto;padding:1rem;flex:1;}
+.modal-footer{padding:.75rem 1rem;border-top:0.5px solid var(--border);display:flex;gap:8px;flex-shrink:0;}
+
+/* LIGHTBOX */
+#lightbox{position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:999;display:none;align-items:center;justify-content:center;}
+#lightbox.open{display:flex;}
+#lightbox img{max-width:95vw;max-height:90vh;border-radius:var(--radius);}
+#lightbox-close{position:absolute;top:16px;right:16px;background:rgba(255,255,255,0.1);border:none;color:#fff;width:36px;height:36px;border-radius:50%;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+
+/* TOAST */
+#toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--bg4);border:0.5px solid var(--border2);color:var(--text);padding:9px 18px;border-radius:20px;font-size:13px;z-index:9999;opacity:0;transition:all .25s;pointer-events:none;white-space:nowrap;}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* SEARCH BAR */
+.search-bar{display:flex;align-items:center;gap:8px;background:var(--bg3);border:0.5px solid var(--border2);border-radius:var(--radius);padding:8px 12px;margin-bottom:.75rem;}
+.search-bar svg{color:var(--text3);flex-shrink:0;}
+.search-bar input{background:none;border:none;color:var(--text);font-size:14px;flex:1;outline:none;}
+
+/* WORK ORDER CARDS */
+.wo-card{background:var(--card);border:0.5px solid var(--border);border-radius:var(--radius-lg);margin-bottom:.75rem;overflow:hidden;transition:border-color .15s;cursor:pointer;}
+.wo-card:hover{border-color:var(--border2);}
+.wo-card.completed{border-left:3px solid var(--pass);}
+.wo-card.completed .wo-ticket{color:var(--pass);}
+.completion-photos{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+.completion-photo{width:72px;height:72px;object-fit:cover;border-radius:var(--radius);border:0.5px solid var(--border);cursor:pointer;}
+.completion-photo-add{width:72px;height:72px;border-radius:var(--radius);border:0.5px dashed var(--border2);background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--text3);font-size:11px;gap:3px;cursor:pointer;}
+.completion-photo-add span{font-size:22px;line-height:1;}
+.send-status{font-size:12px;padding:8px 12px;border-radius:var(--radius);margin-top:8px;}
+.send-status.sending{background:var(--notest-bg);color:var(--notest);border:0.5px solid var(--notest-border);}
+.send-status.sent{background:var(--pass-bg);color:var(--pass);border:0.5px solid var(--pass-border);}
+.send-status.error{background:var(--fail-bg);color:var(--fail);border:0.5px solid var(--fail-border);}
+.notify-email-row{display:flex;gap:8px;align-items:center;}
+.wo-card-header{display:flex;align-items:flex-start;gap:10px;padding:1rem 1rem .75rem;}
+.wo-card-body{padding:0 1rem .75rem;display:flex;flex-direction:column;gap:8px;}
+.wo-card-footer{padding:.6rem 1rem;border-top:0.5px solid var(--border);background:var(--bg3);display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+.wo-ticket{font-size:11px;font-family:monospace;color:var(--accent);font-weight:600;letter-spacing:.04em;}
+.wo-address{font-size:14px;font-weight:600;color:var(--text);line-height:1.3;}
+.wo-suburb{font-size:12px;color:var(--text2);}
+.wo-meta-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+.wo-meta-item{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--text2);}
+.wo-meta-item svg{width:13px;height:13px;color:var(--text3);}
+.wo-section-label{font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px;}
+.wo-items{list-style:none;display:flex;flex-direction:column;gap:2px;}
+.wo-items li{font-size:12px;color:var(--text2);display:flex;gap:6px;align-items:baseline;}
+.wo-items li::before{content:"•";color:var(--text3);flex-shrink:0;}
+.wo-access{font-size:11px;color:var(--text3);font-style:italic;}
+.wo-notes-text{font-size:12px;color:var(--text2);}
+.part-tag{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;background:rgba(59,111,245,0.1);color:#7aa3f8;border:0.5px solid rgba(59,111,245,0.25);border-radius:20px;font-size:11px;font-weight:500;}
+.lift-badge{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;background:var(--fail-bg);color:var(--fail);border:0.5px solid var(--fail-border);border-radius:20px;font-size:10px;font-weight:600;}
+
+/* FILTER PANEL */
+.filter-panel{background:var(--bg2);border-bottom:0.5px solid var(--border);padding:.75rem 1rem;display:flex;flex-direction:column;gap:8px;}
+.filter-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+.filter-label{font-size:11px;color:var(--text3);min-width:60px;}
+.filter-chips{display:flex;gap:5px;flex-wrap:wrap;}
+.fchip{padding:3px 10px;border-radius:20px;font-size:11px;font-weight:500;border:0.5px solid var(--border2);background:var(--bg3);color:var(--text2);cursor:pointer;font-family:var(--font);transition:all .15s;}
+.fchip.act{background:var(--accent-glow);color:#7aa3f8;border-color:rgba(59,111,245,0.4);}
+
+/* PARTS INPUT */
+.parts-list{display:flex;flex-direction:column;gap:6px;margin-bottom:8px;}
+.part-row{display:flex;gap:6px;align-items:center;}
+.part-row input{flex:1;}
+.part-row button{flex-shrink:0;width:32px;height:36px;border-radius:var(--radius);border:0.5px solid var(--fail-border);background:var(--fail-bg);color:var(--fail);font-size:16px;cursor:pointer;}
+
+/* ADD ASSET */
+.add-asset-btn{width:100%;padding:11px;border-radius:var(--radius);border:0.5px dashed var(--border2);background:transparent;color:var(--text2);font-size:13px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:background .15s;font-family:var(--font);margin-bottom:.75rem;}
+.add-asset-btn:hover{background:var(--bg3);}
+
+/* SIG */
+.sig-canvas-wrap canvas{border:0.5px solid var(--border2);border-radius:var(--radius);display:block;cursor:crosshair;touch-action:none;width:100%;height:110px;background:var(--bg);}
+.sig-actions{display:flex;gap:6px;margin-top:6px;}
+.sig-actions button{font-size:12px;padding:5px 12px;background:var(--bg3);border:0.5px solid var(--border2);border-radius:var(--radius);color:var(--text2);font-family:var(--font);cursor:pointer;}
+
+/* EMPTY */
+.empty{text-align:center;padding:3rem 1rem;color:var(--text3);}
+.empty-icon{font-size:2.5rem;margin-bottom:.5rem;}
+.empty-text{font-size:14px;}
+.empty-sub{font-size:12px;margin-top:4px;}
+
+/* MISC */
+.row-between{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.divider{height:0.5px;background:var(--border);margin:1rem 0;}
+.text-sm{font-size:12px;color:var(--text2);}
+.text-xs{font-size:11px;color:var(--text3);}
+.mt-sm{margin-top:.5rem;}
+.mt-md{margin-top:.875rem;}
+.hidden{display:none!important;}
+.autosave{font-size:11px;color:var(--text3);display:flex;align-items:center;gap:4px;}
+.autosave-dot{width:6px;height:6px;border-radius:50%;background:var(--pass);}
+.internal-badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;color:var(--notest);background:var(--notest-bg);border:0.5px solid var(--notest-border);border-radius:4px;padding:1px 6px;margin-left:6px;}
+.bulk-bar{display:flex;gap:6px;}
+.bulk-btn{flex:1;padding:9px;border-radius:var(--radius);border:0.5px solid var(--border2);background:var(--bg3);color:var(--text2);font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;font-family:var(--font);}
+.bulk-btn.pass:hover{background:var(--pass-bg);color:var(--pass);border-color:var(--pass-border);}
+.bulk-btn.fail:hover{background:var(--fail-bg);color:var(--fail);border-color:var(--fail-border);}
+.bulk-btn.notest:hover{background:var(--notest-bg);color:var(--notest);border-color:var(--notest-border);}
+
+@media(max-width:480px){.fg{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<div id="toast"></div>
+<div id="lightbox">
+  <button id="lightbox-close" onclick="closeLightbox()">✕</button>
+  <img id="lightbox-img" src="" alt="">
+</div>
+
+<!-- ASSET MODAL -->
+<div class="modal-overlay" id="asset-modal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <button class="btn-icon" onclick="closeAssetModal()"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 12H5M12 5l-7 7 7 7"/></svg></button>
+      <span class="modal-title" id="am-title">Asset</span>
+      <span id="am-ref" class="text-xs"></span>
+    </div>
+    <div class="modal-body" id="am-body"></div>
+    <div class="modal-footer" id="am-footer"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════
+     SCREEN: LOGIN
+══════════════════════════ -->
+<div class="screen active" id="screen-login">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="login-logo-text">VERIFY</div>
+      <div class="login-logo-sub">by Versatile</div>
+    </div>
+    <div class="login-form">
+      <div class="fl"><label>Username</label><input type="text" id="login-user" placeholder="username" autocomplete="username"></div>
+      <div class="fl"><label>Password</label><input type="password" id="login-pass" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+      <button class="btn btn-primary btn-full" onclick="doLogin()">Sign in</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════
+     SCREEN: HOME (Properties)
+══════════════════════════ -->
+<div class="screen" id="screen-home">
+  <div class="topbar">
+    <div class="topbar-logo-text">VERIFY</div>
+    <div class="topbar-spacer"></div>
+    <span id="topbar-admin-badge" class="admin-badge hidden">ADMIN</span>
+    <div class="topbar-user" onclick="logout()">
+      <div class="avatar" id="topbar-avatar">?</div>
+      <span class="uname" id="topbar-uname"></span>
+    </div>
+  </div>
+  <div class="scroll-body">
+    <div class="page-content">
+      <div class="row-between" style="margin-bottom:.875rem;">
+        <h2 style="font-size:16px;font-weight:600;">Properties</h2>
+        <button class="btn btn-primary btn-sm" id="add-prop-btn" onclick="showAddProperty()">+ Add Property</button>
+      </div>
+      <div class="search-bar">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input type="search" id="prop-search" placeholder="Search properties…" oninput="renderProperties()">
+      </div>
+      <div id="props-list"></div>
+    </div>
+  </div>
+  <div class="bottomnav" id="home-bottomnav"></div>
+</div>
+
+<!-- ══════════════════════════
+     SCREEN: PROPERTY DETAIL
+══════════════════════════ -->
+<div class="screen" id="screen-property">
+  <div class="topbar">
+    <button class="topbar-back" onclick="showScreen('home')">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+      Properties
+    </button>
+    <span class="topbar-title" id="prop-detail-title"></span>
+    <button class="btn-icon btn-sm" onclick="showEditProperty()">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+    </button>
+  </div>
+  <div class="detail-tabs">
+    <button class="dtab act" id="dtab-overview" onclick="switchDetailTab('overview')">Overview</button>
+    <button class="dtab" id="dtab-timeline" onclick="switchDetailTab('timeline')">Timeline</button>
+    <button class="dtab" id="dtab-assets" onclick="switchDetailTab('assets')">Assets</button>
+    <button class="dtab" id="dtab-inspect" onclick="switchDetailTab('inspect')">Inspect</button>
+    <button class="dtab" id="dtab-finalise" onclick="switchDetailTab('finalise')">Finalise</button>
+  </div>
+  <div class="scroll-body" id="prop-detail-body"></div>
+</div>
+
+<!-- ══════════════════════════
+     SCREEN: WORK ORDERS
+══════════════════════════ -->
+<div class="screen" id="screen-workorders">
+  <div class="topbar">
+    <div class="topbar-logo-text">VERIFY</div>
+    <div class="topbar-spacer"></div>
+    <span id="wo-topbar-admin-badge" class="admin-badge hidden">ADMIN</span>
+    <div class="topbar-user" onclick="logout()">
+      <div class="avatar" id="wo-topbar-avatar">?</div>
+    </div>
+  </div>
+  <div class="scroll-body" id="wo-scroll">
+    <div id="wo-filter-area"></div>
+    <div class="page-content" style="padding-top:.5rem;">
+      <div class="row-between" style="margin-bottom:.75rem;">
+        <h2 style="font-size:16px;font-weight:600;">Work Orders</h2>
+        <button class="btn btn-primary btn-sm hidden" id="add-wo-btn" onclick="showAddWO()">+ New Work Order</button>
+      </div>
+      <div class="search-bar">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input type="search" id="wo-search" placeholder="Search task, address, suburb…" oninput="renderWOs()">
+      </div>
+      <div id="wo-list"></div>
+    </div>
+  </div>
+  <div class="bottomnav" id="wo-bottomnav"></div>
+</div>
+
+<!-- ══════════════════════════
+     SCREEN: REPORTS
+══════════════════════════ -->
+<div class="screen" id="screen-reports">
+  <div class="topbar">
+    <span class="topbar-title">Reports</span>
+    <div class="topbar-spacer"></div>
+    <div class="topbar-user" onclick="logout()">
+      <div class="avatar" id="rep-topbar-avatar">?</div>
+    </div>
+  </div>
+  <div class="scroll-body">
+    <div class="page-content">
+      <div class="search-bar">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input type="search" id="report-search" placeholder="Search inspections…" oninput="renderReports()">
+      </div>
+      <div id="reports-list"></div>
+    </div>
+  </div>
+  <div class="bottomnav" id="rep-bottomnav"></div>
+</div>
+
+<!-- ══════════════════════════
+     SCREEN: SETTINGS
+══════════════════════════ -->
+<div class="screen" id="screen-settings">
+  <div class="topbar">
+    <span class="topbar-title">Settings</span>
+    <div class="topbar-spacer"></div>
+  </div>
+  <div class="scroll-body">
+    <div class="page-content">
+      <div class="card">
+        <div class="card-title">Account</div>
+        <div id="settings-user-info"></div>
+        <button class="btn btn-secondary btn-full mt-md" onclick="logout()">Sign out</button>
+      </div>
+      <div class="card" id="admin-data-card" style="display:none;">
+        <div class="card-title">Data</div>
+        <button class="btn btn-danger btn-full" onclick="clearAllData()">🗑 Clear All Data</button>
+      </div>
+    </div>
+  </div>
+  <div class="bottomnav" id="set-bottomnav"></div>
+</div>
+
+<script>
+// ══════════════════════════
+// USERS & AUTH
+// ══════════════════════════
+const USERS = [
+  {id:'admin', name:'Admin', username:'admin', password:'admin', role:'admin', initials:'AD', isAdmin:true},
+  {id:'brad',  name:'Brad',  username:'brad',  password:'brad',  role:'tech',  initials:'BR', isAdmin:false},
+  {id:'aman',  name:'Aman',  username:'aman',  password:'blackhammer', role:'tech', initials:'AM', isAdmin:false},
+];
+
+// ══════════════════════════
+// CATEGORIES / VARIANTS
+// ══════════════════════════
+const CATEGORIES = [
+  'Emergency Lighting','Emergency Warning And Intercommunication Systems (EWIS)',
+  'Fire Extinguisher','Fire Blanket','Fire Detection Devices (Common Area)',
+  'Fire Detection Devices (SOU)','Fire Detection Systems (FIP)','Fire Hose Reels',
+  'Fire Hydrant Systems','Fire Pump - Diesel','Fire Pump - Electric','Fire Pump - Jacking',
+  'Fire Shutters','Fire Sprinkler System','Hinged And Pivoted Doorset (SOU)',
+  'Hinged And Pivoted Doorset (Common Area)','Path Of Travel To Exit',
+  'Smoke And Heat Alarms (Common Area)','Smoke And Heat Alarms (SOU)',
+];
+const VARIANTS = {
+  'Emergency Lighting':['1FT Emergency Light','2FT Single Batten','2FT Twin Batten','2FT Weatherproof Batten','4FT Single Batten','4FT Twin Batten','4FT Weatherproof Batten','Blade','Blade (Recessed)','Frogeye/Twin Flood','Oyster','Quickfit','Quickfit (Weatherproof)','Roof Mount Exit/Pyramid','Spitfire (Flush Mount)','Spitfire (Surface Mount)','Test Switch','Wall Mount Exit'],
+  'Fire Extinguisher':['1.0KG ABE','2.5KG ABE','4.5KG ABE','9.0KG ABE','2L Wet Chemical','3.5KG CO2','5.0KG CO2','9L Air/Water','9L Foam','9L Wet Chemical'],
+  'Fire Blanket':['1M x 1M','1.2M x 1.2M','1.2M x 1.8M','1.8M x 1.8M'],
+  'Fire Detection Devices (Common Area)':['Addressable Heat','Addressable Smoke','BGA','Beam Detector','Conventional Heat','Conventional Smoke','Duct Probe','Flow Switch','Horn Speaker','MCP','Multi Criteria','Sounder','Speaker','Strobe','VESDA','WIP'],
+  'Fire Detection Devices (SOU)':['Addressable Heat','Addressable Smoke','Conventional Heat','Conventional Smoke','Horn Speaker','MCP','Sounder','Speaker','Strobe'],
+  'Fire Hydrant Systems':['Above Ground Hydrant Valve','Block Plan','Booster - Hydrant','Combined Hydrant/Sprinkler Booster','In-Ground Hydrant Valve','Twin Stand Pipe'],
+  'Fire Pump - Diesel':['Combined Hydrant/Sprinkler Pump','Diesel Hydrant Pump','Diesel Sprinkler Pump'],
+  'Fire Pump - Electric':['Combined Hydrant/Sprinkler Pump','Electric Hydrant Pump','Electric Sprinkler Pump'],
+  'Fire Pump - Jacking':['Automatic','Manual'],
+  'Fire Sprinkler System':['Booster - Sprinkler','Sprinkler System'],
+  'Hinged And Pivoted Doorset (SOU)':['Double Even Pair','Double Uneven Pair','Single','Smoke Door - Single','Solid Core Door'],
+  'Hinged And Pivoted Doorset (Common Area)':['Double Even Pair','Double Uneven Pair','Single','Smoke Door - Single','Solid Core Door'],
+  'Path Of Travel To Exit':['Automatic Doors','Exit Door','Fire Isolated Passageway','Fire Isolated Stairs','Path Of Travel'],
+  'Smoke And Heat Alarms (Common Area)':['Heat Alarm (10y Lithium)','Heat Alarm (240v/10y Lithium)','Smoke Alarm (10y Lithium)','Smoke Alarm (240v/10y Lithium)','Smoke Alarm (240v/9v Battery)'],
+  'Smoke And Heat Alarms (SOU)':['Heat Alarm (10y Lithium)','Heat Alarm (240v/10y Lithium)','Smoke Alarm (10y Lithium)','Smoke Alarm (240v/10y Lithium)','Smoke Alarm (240v/9v Battery)'],
+};
+
+const PROP_TYPES = ['Commercial','Residential','Residential/Commercial','Aged Care','School','Hotel','Industrial','Other'];
+
+// ══════════════════════════
+// STATE
+// ══════════════════════════
+let state = {
+  currentUser: null,
+  currentPropertyId: null,
+  currentDetailTab: 'overview',
+  currentInspectionId: null,
+  categoryFilter: 'All',
+  sortMode: 'order',
+  assetModalId: null,
+  autosaveTimer: null,
+  woFilters: { type: 'All', techs: 'All', part: 'All' },
+};
+
+function load(key, def) { try { const v=localStorage.getItem(key); return v?JSON.parse(v):def; } catch(e){return def;} }
+function save(key, val) { try { localStorage.setItem(key,JSON.stringify(val)); } catch(e){} }
+
+let properties = load('vv_properties', []);
+let inspections = load('vv_inspections', []);
+let assets = load('vv_assets', []);
+let auditLog = load('vv_audit', []);
+let workOrders = load('vv_workorders', []);
+
+function saveAll() {
+  save('vv_properties', properties);
+  save('vv_inspections', inspections);
+  save('vv_assets', assets);
+  save('vv_audit', auditLog);
+  save('vv_workorders', workOrders);
+}
+
+// ══════════════════════════
+// TOAST
+// ══════════════════════════
+let toastTimer;
+function toast(msg) {
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.classList.remove('show'),2200);
+}
+
+// ══════════════════════════
+// BOTTOM NAV BUILDER
+// ══════════════════════════
+function buildBottomNav(containerId, active) {
+  const u = state.currentUser;
+  const navItems = [
+    {id:'home',   label:'Properties', onclick:"showScreen('home')",
+      icon:`<path d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z"/><path d="M9 21V12h6v9"/>`},
+    {id:'workorders', label:'Work Orders', onclick:"showScreen('workorders')",
+      icon:`<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M8 2v4M16 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/>`},
+    {id:'reports', label:'Reports', onclick:"showScreen('reports')",
+      icon:`<path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/>`},
+    {id:'settings', label:'Settings', onclick:"showScreen('settings')",
+      icon:`<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>`},
+  ];
+  const el = document.getElementById(containerId);
+  if(el) el.innerHTML = navItems.map(n=>`
+    <button class="bnav-btn${n.id===active?' act':''}" onclick="${n.onclick}">
+      <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">${n.icon}</svg>
+      ${n.label}
+    </button>`).join('');
+}
+
+// ══════════════════════════
+// SCREEN NAV
+// ══════════════════════════
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+  buildBottomNav('home-bottomnav', name==='home'?'home':'');
+  buildBottomNav('wo-bottomnav', name==='workorders'?'workorders':'');
+  buildBottomNav('rep-bottomnav', name==='reports'?'reports':'');
+  buildBottomNav('set-bottomnav', name==='settings'?'settings':'');
+  if(name==='home') renderProperties();
+  if(name==='workorders') renderWOs();
+  if(name==='reports') renderReports();
+  if(name==='settings') renderSettings();
+}
+
+// ══════════════════════════
+// AUTH
+// ══════════════════════════
+function doLogin() {
+  const username = (document.getElementById('login-user').value||'').trim().toLowerCase();
+  const password = (document.getElementById('login-pass').value||'').trim();
+  const u = USERS.find(x=>x.username.toLowerCase()===username && x.password===password);
+  if(!u) { toast('Invalid username or password'); return; }
+  state.currentUser = u;
+  save('vv_session', u.id);
+  afterLogin();
+}
+
+function afterLogin() {
+  const u = state.currentUser;
+  ['topbar-avatar','wo-topbar-avatar','rep-topbar-avatar'].forEach(id=>{
+    const el=document.getElementById(id); if(el) el.textContent=u.initials;
+  });
+  document.getElementById('topbar-uname').textContent = u.name;
+
+  // show/hide admin badge
+  const isAdmin = u.isAdmin;
+  document.getElementById('topbar-admin-badge').classList.toggle('hidden',!isAdmin);
+  document.getElementById('wo-topbar-admin-badge').classList.toggle('hidden',!isAdmin);
+  document.getElementById('add-prop-btn').classList.toggle('hidden',!isAdmin);
+  document.getElementById('add-wo-btn').classList.toggle('hidden',!isAdmin);
+  if(document.getElementById('admin-data-card'))
+    document.getElementById('admin-data-card').style.display = isAdmin?'block':'none';
+
+  buildBottomNav('home-bottomnav','home');
+  buildBottomNav('wo-bottomnav','');
+  buildBottomNav('rep-bottomnav','');
+  buildBottomNav('set-bottomnav','');
+  showScreen('home');
+}
+
+function logout() {
+  state.currentUser=null;
+  save('vv_session',null);
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-login').classList.add('active');
+  document.getElementById('login-user').value='';
+  document.getElementById('login-pass').value='';
+}
+
+// ══════════════════════════
+// PROPERTIES
+// ══════════════════════════
+function renderProperties() {
+  const q=(document.getElementById('prop-search')?.value||'').toLowerCase();
+  const list=document.getElementById('props-list');
+  const filtered=properties.filter(p=>(p.name+p.address).toLowerCase().includes(q));
+  if(!filtered.length){
+    list.innerHTML=`<div class="empty"><div class="empty-icon">🏢</div><div class="empty-text">No properties yet</div><div class="empty-sub">${state.currentUser?.isAdmin?'Tap "+ Add Property" to get started':'No properties added yet'}</div></div>`;
+    return;
+  }
+  list.innerHTML=filtered.map(p=>{
+    const propAssets=assets.filter(a=>a.propertyId===p.id);
+    const propIns=inspections.filter(i=>i.propertyId===p.id);
+    return `<div class="prop-item" onclick="openProperty('${p.id}')">
+      <div class="prop-icon">🏢</div>
+      <div class="prop-info">
+        <div class="prop-name">${esc(p.name)}</div>
+        <div class="prop-sub">${esc(p.address||'No address')} · ${propAssets.length} assets · ${propIns.length} inspections</div>
+      </div>
+      ${state.currentUser?.isAdmin?`<button class="btn-icon btn-sm" onclick="event.stopPropagation();deleteProperty('${p.id}')" style="flex-shrink:0;color:var(--fail);">🗑</button>`:''}
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="color:var(--text3);flex-shrink:0;"><path d="M9 18l6-6-6-6"/></svg>
+    </div>`;
+  }).join('');
+}
+
+function showAddProperty() {
+  if(!state.currentUser?.isAdmin){toast('Admin only');return;}
+  const html=`<div class="modal-overlay open" id="add-prop-modal">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div class="modal-header">
+        <button class="btn-icon" onclick="closeModal('add-prop-modal')"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 12H5M12 5l-7 7 7 7"/></svg></button>
+        <span class="modal-title">New Property</span>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div class="fl ff"><label>Property Name *</label><input type="text" id="np-name" placeholder="e.g. 42 Collins Street"></div>
+          <div class="fl ff"><label>Address</label><input type="text" id="np-addr" placeholder="Street address"></div>
+          <div class="fg">
+            <div class="fl"><label>Contact Name</label><input type="text" id="np-contact-name" placeholder="e.g. Jane Smith"></div>
+            <div class="fl"><label>Contact Phone</label><input type="text" id="np-contact-phone" placeholder="0412 345 678"></div>
+            <div class="fl"><label>Owner / Manager</label><input type="text" id="np-owner" placeholder="Owner name"></div>
+          </div>
+          <div class="fl ff"><label>Access Notes</label><textarea id="np-access" placeholder="Keys, codes, entry requirements…"></textarea></div>
+          <div class="fl ff"><label>Notes</label><textarea id="np-notes" placeholder="Other notes…"></textarea></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('add-prop-modal')">Cancel</button>
+        <button class="btn btn-primary" style="flex:1" onclick="saveNewProperty()">Save Property</button>
+      </div>
+    </div>
+  </div>`;
+  document.body.insertAdjacentHTML('beforeend',html);
+}
+
+function saveNewProperty() {
+  const name=document.getElementById('np-name').value.trim();
+  if(!name){toast('Property name is required');return;}
+  const p={id:'p'+Date.now(),name,address:document.getElementById('np-addr').value.trim(),
+    contactName:document.getElementById('np-contact-name').value.trim(),contactPhone:document.getElementById('np-contact-phone').value.trim(),
+    owner:document.getElementById('np-owner').value.trim(),access:document.getElementById('np-access').value.trim(),
+    notes:document.getElementById('np-notes').value.trim(),createdAt:Date.now(),createdBy:state.currentUser.id};
+  properties.push(p);saveAll();closeModal('add-prop-modal');renderProperties();toast('Property saved');
+}
+
+function showEditProperty() {
+  const p=properties.find(x=>x.id===state.currentPropertyId);if(!p)return;
+  const canEdit=state.currentUser?.isAdmin;
+  const html=`<div class="modal-overlay open" id="edit-prop-modal">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div class="modal-header">
+        <button class="btn-icon" onclick="closeModal('edit-prop-modal')"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 12H5M12 5l-7 7 7 7"/></svg></button>
+        <span class="modal-title">${canEdit?'Edit Property':'Property Info'}</span>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div class="fl ff"><label>Property Name</label><input type="text" id="ep-name" value="${esc(p.name)}" ${canEdit?'':'readonly'}></div>
+          <div class="fl ff"><label>Address</label><input type="text" id="ep-addr" value="${esc(p.address)}" ${canEdit?'':'readonly'}></div>
+          <div class="fg">
+            <div class="fl"><label>Contact Name</label><input type="text" id="ep-contact-name" value="${esc(p.contactName||p.contact||'')}" ${canEdit?'':'readonly'}></div>
+            <div class="fl"><label>Contact Phone</label><input type="text" id="ep-contact-phone" value="${esc(p.contactPhone||'')}" ${canEdit?'':'readonly'}></div>
+            <div class="fl"><label>Owner</label><input type="text" id="ep-owner" value="${esc(p.owner)}" ${canEdit?'':'readonly'}></div>
+          </div>
+          <div class="fl ff"><label>Access Notes</label><textarea id="ep-access" ${canEdit?'':'readonly'}>${esc(p.access)}</textarea></div>
+          <div class="fl ff"><label>Notes</label><textarea id="ep-notes" ${canEdit?'':'readonly'}>${esc(p.notes)}</textarea></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        ${canEdit?`<button class="btn btn-danger" onclick="deleteProperty('${p.id}')">Delete</button><button class="btn btn-primary" style="flex:1" onclick="saveEditProperty('${p.id}')">Save</button>`:`<button class="btn btn-secondary btn-full" onclick="closeModal('edit-prop-modal')">Close</button>`}
+      </div>
+    </div>
+  </div>`;
+  document.body.insertAdjacentHTML('beforeend',html);
+}
+
+function saveEditProperty(id) {
+  const p=properties.find(x=>x.id===id);if(!p)return;
+  p.name=document.getElementById('ep-name').value.trim()||p.name;
+  p.address=document.getElementById('ep-addr').value.trim();
+  p.contactName=document.getElementById('ep-contact-name').value.trim();
+  p.contactPhone=document.getElementById('ep-contact-phone').value.trim();
+  p.owner=document.getElementById('ep-owner').value.trim();
+  p.access=document.getElementById('ep-access').value.trim();
+  p.notes=document.getElementById('ep-notes').value.trim();
+  saveAll();closeModal('edit-prop-modal');
+  document.getElementById('prop-detail-title').textContent=p.name;
+  renderPropertyDetail();toast('Property updated');
+}
+
+function deleteProperty(id) {
+  if(!confirm('Delete this property and all its data?'))return;
+  properties=properties.filter(x=>x.id!==id);
+  assets=assets.filter(a=>a.propertyId!==id);
+  inspections=inspections.filter(i=>i.propertyId!==id);
+  saveAll();document.querySelectorAll('.modal-overlay').forEach(m=>m.remove());
+  showScreen('home');toast('Property deleted');
+}
+
+// ══════════════════════════
+// PROPERTY DETAIL
+// ══════════════════════════
+function openProperty(id) {
+  state.currentPropertyId=id; state.currentDetailTab='overview'; state.categoryFilter='All';
+  const p=properties.find(x=>x.id===id);
+  document.getElementById('prop-detail-title').textContent=p.name;
+  showScreen('property');renderPropertyDetail();
+}
+
+function switchDetailTab(tab) {
+  state.currentDetailTab=tab;
+  ['overview','timeline','assets','inspect','finalise'].forEach(t=>{
+    document.getElementById('dtab-'+t).classList.toggle('act',t===tab);
+  });
+  renderPropertyDetail();
+}
+
+function renderPropertyDetail() {
+  const tab=state.currentDetailTab;
+  const body=document.getElementById('prop-detail-body');
+  if(tab==='overview') body.innerHTML=renderOverviewTab();
+  else if(tab==='timeline') body.innerHTML=renderTimelineTab();
+  else if(tab==='assets') renderAssetsTab(body);
+  else if(tab==='inspect') renderInspectTab(body);
+  else if(tab==='finalise') renderFinaliseTab(body);
+}
+
+function renderOverviewTab() {
+  const p=properties.find(x=>x.id===state.currentPropertyId);if(!p)return'';
+  const propAssets=assets.filter(a=>a.propertyId===p.id);
+  const propIns=inspections.filter(i=>i.propertyId===p.id);
+  const lastIns=propIns.sort((a,b)=>b.date-a.date)[0];
+  return `<div class="page-content">
+    <div class="card">
+      <div class="card-title">Property Details</div>
+      <div style="display:grid;gap:8px;">
+        ${prow('Address',p.address)}${prow('Owner',p.owner)}${prow('Contact',p.contactName)}${prow('Phone',p.contactPhone)}${prow('Access',p.access)}${p.notes?prow('Notes',p.notes):''}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Summary</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center;">
+        <div style="background:var(--bg3);border-radius:var(--radius);padding:12px;"><div style="font-size:22px;font-weight:700;">${propAssets.length}</div><div class="text-xs">Assets</div></div>
+        <div style="background:var(--bg3);border-radius:var(--radius);padding:12px;"><div style="font-size:22px;font-weight:700;">${propIns.length}</div><div class="text-xs">Inspections</div></div>
+        <div style="background:var(--bg3);border-radius:var(--radius);padding:12px;"><div style="font-size:22px;font-weight:700;">${lastIns?fmtDate(lastIns.date):'—'}</div><div class="text-xs">Last Inspected</div></div>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-full" onclick="switchDetailTab('inspect')">🔍 Start New Inspection</button>
+  </div>`;
+}
+
+function prow(label,val){if(!val)return'';return `<div><span class="text-xs">${label}</span><div style="font-size:13px;margin-top:1px;">${esc(val)}</div></div>`;}
+
+function renderTimelineTab() {
+  const propIns=inspections.filter(i=>i.propertyId===state.currentPropertyId).sort((a,b)=>b.date-a.date);
+  if(!propIns.length)return`<div class="page-content"><div class="empty"><div class="empty-icon">📋</div><div class="empty-text">No inspections yet</div></div></div>`;
+  return`<div class="page-content">${propIns.map(ins=>{
+    const fails=ins.assets.filter(a=>a.status==='fail').length;
+    const passes=ins.assets.filter(a=>a.status==='pass').length;
+    const notests=ins.assets.filter(a=>a.status==='notest').length;
+    const inspector=USERS.find(u=>u.id===ins.inspectorId)||{name:'Unknown'};
+    return`<div class="timeline-item">
+      <div class="tl-dot ${fails>0?'fail':'pass'}">${fails>0?'✗':'✓'}</div>
+      <div class="tl-body">
+        <div class="tl-title">${fmtDateLong(ins.date)}</div>
+        <div class="tl-meta">${inspector.name} · ${ins.assets.length} assets</div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px;">
+          ${passes?`<span class="badge badge-pass">${passes} pass</span>`:''}
+          ${fails?`<span class="badge badge-fail">${fails} fail</span>`:''}
+          ${notests?`<span class="badge badge-notest">${notests} no test</span>`:''}
+        </div>
+        ${ins.reportNotes?`<div class="tl-change" style="margin-top:6px;">${esc(ins.reportNotes)}</div>`:''}
+        <div style="display:flex;gap:6px;margin-top:8px;">
+          <button class="btn btn-secondary btn-sm" onclick="exportInspectionPDF('${ins.id}')">📄 PDF</button>
+          <button class="btn btn-secondary btn-sm" onclick="exportInspectionCSV('${ins.id}')">📊 CSV</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+function renderAssetsTab(body) {
+  const propAssets=assets.filter(a=>a.propertyId===state.currentPropertyId);
+  const cats=['All',...new Set(propAssets.map(a=>a.category))];
+  const filterBar=`<div class="cat-filter-bar">${cats.map(c=>`<button class="cf-chip${state.categoryFilter===c?' act':''}" onclick="setCategoryFilter('${esc(c)}')">${c}</button>`).join('')}</div>
+  <div class="sort-row">
+    <span class="sort-label">Sort:</span>
+    <button class="sort-btn${state.sortMode==='order'?' act':''}" onclick="setSortMode('order')">Added order</button>
+    <button class="sort-btn${state.sortMode==='cat'?' act':''}" onclick="setSortMode('cat')">By category</button>
+  </div>`;
+  let filtered=propAssets;
+  if(state.categoryFilter!=='All')filtered=filtered.filter(a=>a.category===state.categoryFilter);
+  if(state.sortMode==='cat')filtered=[...filtered].sort((a,b)=>a.category.localeCompare(b.category));
+  const listHtml=filtered.length?filtered.map((a,i)=>assetCardHtml(a,i+1,'assets')).join(''):
+    `<div class="empty"><div class="empty-icon">📦</div><div class="empty-text">No assets${state.categoryFilter!=='All'?' in this category':''}</div></div>`;
+  body.innerHTML=filterBar+`<div class="page-content">${listHtml}<button class="add-asset-btn" onclick="showAddAsset()">+ Add Asset</button>
+    <div style="display:flex;gap:8px;margin-bottom:1rem;">
+      <label class="btn btn-secondary" style="flex:1;justify-content:center;cursor:pointer;">📥 Import CSV<input type="file" accept=".csv" style="display:none" onchange="importCSV(event)"></label>
+      <button class="btn btn-secondary" style="flex:1" onclick="exportAssetRegisterCSV()">📤 Export CSV</button>
+    </div>
+  </div>`;
+}
+
+function setCategoryFilter(c){state.categoryFilter=c;renderPropertyDetail();}
+function setSortMode(m){state.sortMode=m;renderPropertyDetail();}
+
+function assetCardHtml(a,num,context){
+  const statusClass=a.status||'pending';
+  const prevNote=a.prevNote?`<div class="asset-prev-note">⏱ ${esc(a.prevNote)}</div>`:'';
+  return`<div class="asset-card ${statusClass}" onclick="openAssetModal('${a.id}','${context}')">
+    <div class="asset-header">
+      <span class="asset-num">#${num}</span>
+      <div class="asset-info">
+        <div class="asset-name">${esc(a.name||a.variant||a.category)}</div>
+        <div class="asset-sub">${esc(a.category)}${a.location?' · '+esc(a.location):''}${a.ref?' · '+esc(a.ref):''}</div>
+      </div>
+      ${a.status?`<span class="badge badge-${a.status==='notest'?'notest':a.status}">${a.status==='notest'?'No Test':a.status}</span>`:'<span class="badge badge-neutral">Pending</span>'}
+    </div>${prevNote}</div>`;
+}
+
+function renderInspectTab(body) {
+  let ins=inspections.find(i=>i.propertyId===state.currentPropertyId&&i.status==='draft');
+  if(!ins){
+    const lastIns=inspections.filter(i=>i.propertyId===state.currentPropertyId&&i.status==='complete').sort((a,b)=>b.date-a.date)[0];
+    const propAssets=assets.filter(a=>a.propertyId===state.currentPropertyId);
+    const insAssets=propAssets.map(a=>{
+      const prevStatus=lastIns?(lastIns.assets.find(la=>la.assetId===a.id)||{}).status:null;
+      const prevInspector=lastIns?USERS.find(u=>u.id===lastIns.inspectorId):null;
+      const prevNote=prevStatus&&prevInspector?`Previously ${prevStatus} by ${prevInspector.name} on ${fmtDateLong(lastIns.date)}`:null;
+      return{assetId:a.id,name:a.name||a.variant||a.category,category:a.category,status:null,customerRemarks:'',internalNotes:'',photos:[],prevNote};
+    });
+    ins={id:'ins'+Date.now(),propertyId:state.currentPropertyId,inspectorId:state.currentUser.id,date:Date.now(),status:'draft',assets:insAssets,reportNotes:'',internalNotes:'',sig:null,savedAt:null};
+    inspections.push(ins);saveAll();state.currentInspectionId=ins.id;
+  } else {state.currentInspectionId=ins.id;}
+  startAutosave();
+  const allCats=['All',...new Set(ins.assets.map(a=>a.category))];
+  let filtered=ins.assets;
+  if(state.categoryFilter!=='All')filtered=filtered.filter(a=>a.category===state.categoryFilter);
+  if(state.sortMode==='cat')filtered=[...filtered].sort((a,b)=>a.category.localeCompare(b.category));
+  const filterBar=`<div class="cat-filter-bar">${allCats.map(c=>`<button class="cf-chip${state.categoryFilter===c?' act':''}" onclick="setInspCatFilter('${esc(c)}')">${c}</button>`).join('')}</div>
+  <div class="sort-row"><span class="sort-label">Sort:</span>
+    <button class="sort-btn${state.sortMode==='order'?' act':''}" onclick="setInspSortMode('order')">Added order</button>
+    <button class="sort-btn${state.sortMode==='cat'?' act':''}" onclick="setInspSortMode('cat')">By category</button>
+    <div style="flex:1"></div><span class="autosave"><span class="autosave-dot"></span>Autosave on</span>
+  </div>`;
+  const assetsList=filtered.length?filtered.map((ia,i)=>{
+    const a=assets.find(x=>x.id===ia.assetId)||{};
+    const prevNote=ia.prevNote?`<div class="asset-prev-note">⏱ ${esc(ia.prevNote)}</div>`:'';
+    const remarkWidget=(ia.status==='fail'||ia.status==='notest')?`
+      <div style="padding:0 1rem .75rem">
+        <div class="fl ff"><label>Customer Remarks</label><textarea onchange="updateInsAsset('${ins.id}','${ia.assetId}','customerRemarks',this.value)">${esc(ia.customerRemarks)}</textarea></div>
+        <div class="fl ff" style="margin-top:8px"><label>Internal Notes <span class="internal-badge">🔒 Internal</span></label><textarea onchange="updateInsAsset('${ins.id}','${ia.assetId}','internalNotes',this.value)">${esc(ia.internalNotes)}</textarea></div>
+        <div class="photo-row" id="photos-${ia.assetId}">${(ia.photos||[]).map(s=>`<img class="photo-thumb" src="${s}" onclick="openPhoto('${s}')">`).join('')}<label class="photo-add">+<input type="file" accept="image/*" style="display:none" onchange="addInsPhoto('${ins.id}','${ia.assetId}',this)"></label></div>
+      </div>`:' ';
+    return`<div class="asset-card ${ia.status||'pending'}" id="insa-${ia.assetId}">
+      <div class="asset-header">
+        <span class="asset-num">#${i+1}</span>
+        <div class="asset-info">
+          <div class="asset-name">${esc(ia.name)}</div>
+          <div class="asset-sub">${esc(ia.category)}${a.location?' · '+esc(a.location):''}${a.ref?' · '+esc(a.ref):''}</div>
+        </div>
+        <button class="btn-icon btn-sm" onclick="openAssetModal('${ia.assetId}','inspect')" style="flex-shrink:0;margin-left:4px;">⋯</button>
+      </div>
+      ${prevNote}
+      <div style="padding:0 .75rem .75rem">
+        <div class="status-row">
+          <button class="st-btn${ia.status==='pass'?' pass-act':''}" onclick="setInsStatus('${ins.id}','${ia.assetId}','pass')">✓ Pass</button>
+          <button class="st-btn${ia.status==='fail'?' fail-act':''}" onclick="setInsStatus('${ins.id}','${ia.assetId}','fail')">✗ Fail</button>
+          <button class="st-btn${ia.status==='notest'?' notest-act':''}" onclick="setInsStatus('${ins.id}','${ia.assetId}','notest')">— No Test</button>
+        </div>
+      </div>${remarkWidget}
+    </div>`;
+  }).join(''):`<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">No assets to inspect</div><div class="empty-sub">Add assets in the Assets tab first</div></div>`;
+  body.innerHTML=filterBar+`<div class="page-content">${assetsList}
+    <button class="add-asset-btn" onclick="showAddAsset()">+ Add Asset</button>
+    <div class="card" style="margin-top:.5rem">
+      <div class="card-title">Bulk Status</div>
+      <div class="bulk-bar">
+        <button class="bulk-btn pass" onclick="bulkStatus('${ins.id}','pass')">✓ All Pass</button>
+        <button class="bulk-btn fail" onclick="bulkStatus('${ins.id}','fail')">✗ All Fail</button>
+        <button class="bulk-btn notest" onclick="bulkStatus('${ins.id}','notest')">— All No Test</button>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-full" style="margin-bottom:1rem" onclick="switchDetailTab('finalise')">→ Go to Finalise</button>
+  </div>`;
+}
+
+function renderFinaliseTab(body) {
+  let ins=inspections.find(i=>i.propertyId===state.currentPropertyId&&i.status==='draft');
+  if(!ins){body.innerHTML=`<div class="page-content"><div class="empty"><div class="empty-icon">📋</div><div class="empty-text">No active inspection</div></div><button class="btn btn-primary btn-full" onclick="switchDetailTab('inspect')">Go to Inspect</button></div>`;return;}
+  const passes=ins.assets.filter(a=>a.status==='pass').length;
+  const fails=ins.assets.filter(a=>a.status==='fail').length;
+  const notests=ins.assets.filter(a=>a.status==='notest').length;
+  const pending=ins.assets.filter(a=>!a.status).length;
+  body.innerHTML=`<div class="page-content">
+    <div class="card">
+      <div class="card-title">Inspection Summary</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;text-align:center;margin-bottom:.5rem;">
+        <div style="background:var(--pass-bg);border:0.5px solid var(--pass-border);border-radius:var(--radius);padding:10px;"><div style="font-size:20px;font-weight:700;color:var(--pass);">${passes}</div><div class="text-xs">Pass</div></div>
+        <div style="background:var(--fail-bg);border:0.5px solid var(--fail-border);border-radius:var(--radius);padding:10px;"><div style="font-size:20px;font-weight:700;color:var(--fail);">${fails}</div><div class="text-xs">Fail</div></div>
+        <div style="background:var(--notest-bg);border:0.5px solid var(--notest-border);border-radius:var(--radius);padding:10px;"><div style="font-size:20px;font-weight:700;color:var(--notest);">${notests}</div><div class="text-xs">No Test</div></div>
+        <div style="background:var(--bg3);border-radius:var(--radius);padding:10px;"><div style="font-size:20px;font-weight:700;color:var(--text2);">${pending}</div><div class="text-xs">Pending</div></div>
+      </div>
+      ${pending>0?`<div style="background:var(--notest-bg);border:0.5px solid var(--notest-border);border-radius:var(--radius);padding:8px 12px;font-size:12px;color:var(--notest);">⚠ ${pending} asset${pending>1?'s':''} still pending</div>`:''}
+    </div>
+    <div class="card"><div class="card-title">Report Notes</div><textarea id="fin-report-notes" placeholder="Visible on the PDF report…" rows="4" onchange="updateInsField('${ins.id}','reportNotes',this.value)">${esc(ins.reportNotes)}</textarea></div>
+    <div class="card"><div class="card-title">Internal Notes <span class="internal-badge">🔒 Internal only</span></div><textarea id="fin-internal-notes" placeholder="Not visible on PDF…" rows="4" onchange="updateInsField('${ins.id}','internalNotes',this.value)">${esc(ins.internalNotes)}</textarea></div>
+    <div class="card">
+      <div class="card-title">Inspector Sign-off</div>
+      <div class="sig-canvas-wrap"><canvas id="sig-canvas" width="600" height="110"></canvas></div>
+      <div class="sig-actions"><button onclick="clearSig()">Clear</button><span class="text-xs" style="flex:1;text-align:right;line-height:32px;">Sign above</span></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:1.5rem;">
+      <button class="btn btn-secondary" style="flex:1" onclick="saveFinaliseNotes('${ins.id}');exportInspectionPDF('${ins.id}',true)">📄 Draft PDF</button>
+      <button class="btn btn-primary" style="flex:1" onclick="saveFinaliseNotes('${ins.id}');finaliseInspection('${ins.id}')">✓ Finalise Report</button>
+    </div>
+  </div>`;
+  initSig();
+  if(ins.sig){const img=new Image();img.onload=()=>{if(sigCtx)sigCtx.drawImage(img,0,0,sigCanvas.width,sigCanvas.height);};img.src=ins.sig;}
+}
+
+function saveFinaliseNotes(insId){const ins=inspections.find(i=>i.id===insId);if(!ins)return;const rn=document.getElementById('fin-report-notes');const in_=document.getElementById('fin-internal-notes');if(rn)ins.reportNotes=rn.value;if(in_)ins.internalNotes=in_.value;ins.sig=getSigData();saveAll();}
+function setInspCatFilter(c){state.categoryFilter=c;renderPropertyDetail();}
+function setInspSortMode(m){state.sortMode=m;renderPropertyDetail();}
+function setInsStatus(insId,assetId,status){const ins=inspections.find(i=>i.id===insId);if(!ins)return;const ia=ins.assets.find(a=>a.assetId===assetId);if(!ia)return;ia.status=status;saveAll();renderPropertyDetail();}
+function updateInsAsset(insId,assetId,field,val){const ins=inspections.find(i=>i.id===insId);if(!ins)return;const ia=ins.assets.find(a=>a.assetId===assetId);if(ia){ia[field]=val;saveAll();}}
+function updateInsField(insId,field,val){const ins=inspections.find(i=>i.id===insId);if(ins){ins[field]=val;saveAll();}}
+function bulkStatus(insId,status){const ins=inspections.find(i=>i.id===insId);if(!ins)return;ins.assets.forEach(ia=>{ia.status=status;});saveAll();renderPropertyDetail();toast(`All assets set to ${status}`);}
+function addInsPhoto(insId,assetId,input){const file=input.files[0];if(!file)return;const reader=new FileReader();reader.onload=e=>{const ins=inspections.find(i=>i.id===insId);if(!ins)return;const ia=ins.assets.find(a=>a.assetId===assetId);if(ia){ia.photos=ia.photos||[];ia.photos.push(e.target.result);saveAll();}const row=document.getElementById('photos-'+assetId);if(row){const img=document.createElement('img');img.className='photo-thumb';img.src=e.target.result;img.onclick=()=>openPhoto(e.target.result);row.insertBefore(img,row.lastElementChild);}};reader.readAsDataURL(file);}
+function finaliseInspection(insId){const ins=inspections.find(i=>i.id===insId);if(!ins)return;const pending=ins.assets.filter(a=>!a.status);if(pending.length&&!confirm(`${pending.length} assets have no status. Finalise anyway?`))return;ins.status='complete';ins.sig=getSigData();ins.savedAt=Date.now();ins.assets.forEach(ia=>{const a=assets.find(x=>x.id===ia.assetId);if(a){a.lastStatus=ia.status;a.lastInspDate=ins.date;a.lastInspUser=ins.inspectorId;}});clearAutosave();saveAll();toast('Inspection finalised ✓');switchDetailTab('timeline');}
+function startAutosave(){clearAutosave();state.autosaveTimer=setInterval(()=>saveAll(),30000);}
+function clearAutosave(){if(state.autosaveTimer)clearInterval(state.autosaveTimer);}
+
+// ══════════════════════════
+// ADD ASSET
+// ══════════════════════════
+let newAssetData={};
+function showAddAsset(){
+  newAssetData={};
+  const html=`<div class="modal-overlay open" id="add-asset-modal">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div class="modal-header">
+        <button class="btn-icon" onclick="closeModal('add-asset-modal')"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 12H5M12 5l-7 7 7 7"/></svg></button>
+        <span class="modal-title">New Asset — Select Category</span>
+      </div>
+      <div class="modal-body">
+        <div class="search-bar cat-search"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg><input type="search" id="cat-search-input" placeholder="Search category…" oninput="filterCatGrid(this.value)"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px" id="cat-grid">
+          ${CATEGORIES.map(c=>`<button style="padding:10px;border-radius:var(--radius);border:0.5px solid var(--border2);background:var(--bg3);color:var(--text2);font-size:12px;font-weight:500;cursor:pointer;text-align:left;transition:all .15s;font-family:var(--font);line-height:1.3;" onclick="selectCategory('${esc(c)}')">${c}</button>`).join('')}
+        </div>
+      </div>
+    </div>
+  </div>`;
+  document.body.insertAdjacentHTML('beforeend',html);
+}
+function filterCatGrid(q){document.querySelectorAll('#cat-grid button').forEach(btn=>{btn.style.display=btn.textContent.toLowerCase().includes(q.toLowerCase())?'':'none';});}
+function selectCategory(cat){
+  newAssetData.category=cat;
+  const variants=VARIANTS[cat];
+  const variantHtml=variants?`<div class="fl ff"><label>Variant</label><select id="na-variant"><option value="">— Select variant —</option>${variants.map(v=>`<option value="${v}">${v}</option>`).join('')}</select><div style="margin-top:6px"><input type="text" id="na-variant-custom" placeholder="Or type custom variant…"></div></div>`:`<div class="fl ff"><label>Variant (free text)</label><input type="text" id="na-variant" placeholder="Describe variant"></div>`;
+  document.querySelector('#add-asset-modal .modal-title').textContent='New Asset — '+cat;
+  document.querySelector('#add-asset-modal .modal-body').innerHTML=`<div style="display:flex;flex-direction:column;gap:10px;">
+    <div class="fl ff"><label>Category</label><input type="text" value="${esc(cat)}" readonly></div>
+    ${variantHtml}
+    <div class="fg">
+      <div class="fl"><label>Location</label><input type="text" id="na-location" placeholder="e.g. Level 3 corridor"></div>
+      <div class="fl"><label>Reference No.</label><input type="text" id="na-ref" value="${nextRef(state.currentPropertyId)}"></div>
+    </div>
+    <div class="fg"><div class="fl"><label>Base Date</label><input type="date" id="na-basedate"></div></div>
+    <div class="fl ff"><label>Notes</label><textarea id="na-notes" rows="2"></textarea></div>
+  </div>`;
+  if(!document.querySelector('#add-asset-modal .modal-footer')){
+    document.querySelector('#add-asset-modal .modal-sheet').insertAdjacentHTML('beforeend',`<div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('add-asset-modal')">Cancel</button><button class="btn btn-primary" style="flex:1" onclick="saveNewAsset()">Save Asset</button></div>`);
+  }
+}
+function nextRef(propId){return'VFA-'+String(assets.filter(a=>a.propertyId===propId).length+1).padStart(4,'0');}
+function saveNewAsset(){
+  const cat=newAssetData.category;if(!cat){toast('Select a category first');return;}
+  const variantEl=document.getElementById('na-variant');
+  const variantCustomEl=document.getElementById('na-variant-custom');
+  let variant=variantEl?variantEl.value:'';
+  if(variantCustomEl&&variantCustomEl.value.trim())variant=variantCustomEl.value.trim();
+  const a={id:'a'+Date.now(),propertyId:state.currentPropertyId,category:cat,variant,name:variant||cat,
+    location:document.getElementById('na-location')?.value.trim()||'',ref:document.getElementById('na-ref')?.value.trim()||nextRef(state.currentPropertyId),
+    baseDate:document.getElementById('na-basedate')?.value||'',notes:document.getElementById('na-notes')?.value.trim()||'',
+    extra:{},createdAt:Date.now(),createdBy:state.currentUser.id,createdByName:state.currentUser.name,status:null,
+    timeline:[{ts:Date.now(),user:state.currentUser.name,event:'Asset created'}]};
+  assets.push(a);
+  const ins=inspections.find(i=>i.propertyId===state.currentPropertyId&&i.status==='draft');
+  if(ins)ins.assets.push({assetId:a.id,name:a.name,category:a.category,status:null,customerRemarks:'',internalNotes:'',photos:[],prevNote:null});
+  saveAll();closeModal('add-asset-modal');renderPropertyDetail();toast('Asset saved ✓');
+}
+
+// ══════════════════════════
+// ASSET MODAL
+// ══════════════════════════
+function openAssetModal(assetId,context){
+  const a=assets.find(x=>x.id===assetId);if(!a)return;
+  state.assetModalId=assetId;
+  const inspHistory=inspections.filter(i=>i.status==='complete').map(i=>({ins:i,ia:i.assets.find(x=>x.assetId===assetId)})).filter(x=>x.ia).sort((a,b)=>b.ins.date-a.ins.date);
+  const prevTestHtml=inspHistory.length?`<div class="card"><div class="card-title">Test History</div>${inspHistory.map(({ins,ia})=>{const inspector=USERS.find(u=>u.id===ins.inspectorId)||{name:'Unknown'};const stClass=ia.status==='pass'?'pass':ia.status==='fail'?'fail':'notest';const stLabel=ia.status==='notest'?'No Test':ia.status?ia.status.charAt(0).toUpperCase()+ia.status.slice(1):'Unknown';return`<div class="timeline-item"><div class="tl-dot ${stClass}">${ia.status==='pass'?'✓':ia.status==='fail'?'✗':'—'}</div><div class="tl-body"><div class="tl-title">Previously <strong>${stLabel}</strong> by ${esc(inspector.name)}</div><div class="tl-meta">${fmtDateLong(ins.date)}</div>${ia.customerRemarks?`<div class="tl-change">${esc(ia.customerRemarks)}</div>`:''}</div></div>`;}).join('')}</div>`:'';
+  const statusBadge=a.lastStatus?`<span class="badge badge-${a.lastStatus==='notest'?'notest':a.lastStatus}">${a.lastStatus==='notest'?'No Test':a.lastStatus}</span>`:'<span class="badge badge-neutral">Not inspected</span>';
+  document.getElementById('am-title').textContent=a.name||a.variant||a.category;
+  document.getElementById('am-ref').textContent=a.ref||'';
+  document.getElementById('am-body').innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1rem;">${statusBadge}<span class="badge badge-info">${esc(a.category)}</span>${a.variant?`<span class="badge badge-neutral">${esc(a.variant)}</span>`:''}</div>${prevTestHtml}<div class="card"><div class="card-title">Details</div><div style="display:grid;gap:8px;">${prow('Location',a.location)}${prow('Reference',a.ref)}${prow('Base Date',a.baseDate)}${prow('Notes',a.notes)}${prow('Added by',a.createdByName)}</div></div>`;
+  document.getElementById('am-footer').innerHTML=`<button class="btn btn-secondary" onclick="closeAssetModal()">Close</button><button class="btn btn-danger" onclick="deleteAsset('${assetId}')">Delete</button>`;
+  document.getElementById('asset-modal').classList.add('open');
+}
+function closeAssetModal(){document.getElementById('asset-modal').classList.remove('open');}
+function deleteAsset(assetId){if(!confirm('Delete this asset?'))return;assets=assets.filter(a=>a.id!==assetId);inspections.forEach(ins=>{ins.assets=ins.assets.filter(ia=>ia.assetId!==assetId);});saveAll();closeAssetModal();renderPropertyDetail();toast('Asset deleted');}
+
+// ══════════════════════════
+// WORK ORDERS
+// ══════════════════════════
+function renderWOs() {
+  const u = state.currentUser;
+  const isAdmin = u?.isAdmin;
+  document.getElementById('add-wo-btn').classList.toggle('hidden', !isAdmin);
+  document.getElementById('wo-topbar-admin-badge').classList.toggle('hidden', !isAdmin);
+  document.getElementById('wo-topbar-avatar').textContent = u?.initials||'?';
+
+  const q = (document.getElementById('wo-search')?.value||'').toLowerCase();
+  const f = state.woFilters;
+
+  // gather all unique parts across WOs
+  const allParts = [...new Set(workOrders.flatMap(w=>w.parts||[]).filter(Boolean))].sort();
+
+  // filter
+  let filtered = workOrders.filter(w=>{
+    const searchable = (w.taskNumber+' '+w.address+' '+w.suburb+' '+(w.notes||'')+(w.accessNotes||'')).toLowerCase();
+    if(q && !searchable.includes(q)) return false;
+    if(f.type!=='All' && w.propertyType!==f.type) return false;
+    if(f.techs!=='All' && String(w.techs)!==f.techs) return false;
+    if(f.part!=='All' && !(w.parts||[]).includes(f.part)) return false;
+    return true;
+  }).sort((a,b)=>b.createdAt-a.createdAt);
+
+  // filter panel
+  const filterArea = document.getElementById('wo-filter-area');
+  const typeChips = ['All',...PROP_TYPES];
+  const techChips = ['All','1','2','3','4+'];
+  const partChips = ['All',...allParts];
+  filterArea.innerHTML = `<div class="filter-panel">
+    <div class="filter-row"><span class="filter-label">Type</span><div class="filter-chips">${typeChips.map(t=>`<button class="fchip${f.type===t?' act':''}" onclick="setWOFilter('type','${t}')">${t}</button>`).join('')}</div></div>
+    <div class="filter-row"><span class="filter-label">Techs</span><div class="filter-chips">${techChips.map(t=>`<button class="fchip${f.techs===t?' act':''}" onclick="setWOFilter('techs','${t}')">${t}</button>`).join('')}</div></div>
+    ${allParts.length?`<div class="filter-row"><span class="filter-label">Parts</span><div class="filter-chips" style="flex-wrap:wrap;">${partChips.map(t=>`<button class="fchip${f.part===t?' act':''}" onclick="setWOFilter('part','${esc(t)}')">${t}</button>`).join('')}</div></div>`:''}
+  </div>`;
+
+  const list = document.getElementById('wo-list');
+  if(!filtered.length){
+    list.innerHTML=`<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">No work orders${q||f.type!=='All'||f.techs!=='All'||f.part!=='All'?' match your filters':' yet'}</div>${isAdmin?`<div class="empty-sub">Tap "+ New Work Order" to add one</div>`:''}</div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.map(w=>woCardHtml(w, isAdmin)).join('');
+}
+
+function woCardHtml(w, isAdmin) {
+  const typeBadge = {
+    'Commercial':'badge-comm','Residential':'badge-resi','Residential/Commercial':'badge-mixed',
+    'School':'badge-school','Aged Care':'badge-aged','Hotel':'badge-hotel',
+  }[w.propertyType]||'badge-neutral';
+  const parts = w.parts||[];
+  const isCompleted = !!w.completedAt;
+  const partsHtml = parts.length?`<div><div class="wo-section-label">Parts Required</div><div style="display:flex;gap:5px;flex-wrap:wrap;">${parts.map(p=>`<span class="part-tag">🔧 ${esc(p)}</span>`).join('')}</div></div>`:'';
+  const jobsHtml = (w.jobs||[]).length?`<div><div class="wo-section-label">Scope Of Works</div><ul class="wo-items">${(w.jobs||[]).map(j=>`<li>${esc(j)}</li>`).join('')}</ul></div>`:'';
+  const completedBadge = isCompleted?`<span class="badge badge-pass" style="font-size:10px;">✓ Completed</span>`:'';
+  return `<div class="wo-card${isCompleted?' completed':''}" onclick="openWODetail('${w.id}')">
+    <div class="wo-card-header">
+      <div style="flex:1;min-width:0;">
+        <div class="wo-ticket">${esc(w.taskNumber)}</div>
+        <div class="wo-address">${esc(w.address)}</div>
+        ${w.suburb?`<div class="wo-suburb">${esc(w.suburb)}</div>`:''}
+      </div>
+      ${isAdmin?`<button class="btn-icon btn-sm" onclick="event.stopPropagation();showEditWO('${w.id}')" style="flex-shrink:0;" title="Edit">✏️</button>`:''}
+    </div>
+    <div class="wo-card-body">
+      <div class="wo-meta-row">
+        <span class="badge ${typeBadge}" style="font-size:10px;">${esc(w.propertyType||'—')}</span>
+        <span class="wo-meta-item"><svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>${w.techs||'?'} tech${w.techs>1?'s':''}</span>
+        <span class="wo-meta-item"><svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>${esc(w.estimatedTime||'—')}</span>
+        ${w.scissorLift?'<span class="lift-badge">✂ Scissor Lift</span>':''}
+        ${w.ladder10?'<span class="lift-badge">🪜 10ft Ladder</span>':''}
+        ${w.ladder12?'<span class="lift-badge">🪜 12ft Ladder</span>':''}
+        ${completedBadge}
+      </div>
+      ${w.accessNotes?`<div><div class="wo-section-label">Access</div><div class="wo-access">🔑 ${esc(w.accessNotes)}</div></div>`:''}
+      ${jobsHtml}
+      ${partsHtml}
+      ${w.notes?`<div><div class="wo-section-label">Notes</div><div class="wo-notes-text">${esc(w.notes)}</div></div>`:''}
+    </div>
+    <div class="wo-card-footer">
+      <span class="text-xs">Added ${fmtDateLong(w.createdAt)}</span>
+      ${isCompleted?`<span class="text-xs" style="color:var(--pass);margin-left:6px;">Completed by ${esc(w.completedBy)} · ${fmtDateLong(w.completedAt)}</span>`:''}
+      ${isAdmin?`<button class="btn btn-danger btn-sm" style="margin-left:auto" onclick="event.stopPropagation();deleteWO('${w.id}')">🗑 Delete</button>`:''}
+    </div>
+  </div>`;
+}
+
+function setWOFilter(key, val) {
+  state.woFilters[key] = val;
+  renderWOs();
+}
+
+function showAddWO() {
+  if(!state.currentUser?.isAdmin){toast('Admin only');return;}
+  const html = buildWOModal(null);
+  document.body.insertAdjacentHTML('beforeend', html);
+  setupPartsUI('wo-parts-list','wo-add-part-btn');
+}
+
+function showEditWO(id) {
+  if(!state.currentUser?.isAdmin){toast('Admin only');return;}
+  const w = workOrders.find(x=>x.id===id);
+  if(!w)return;
+  const html = buildWOModal(w);
+  document.body.insertAdjacentHTML('beforeend', html);
+  setupPartsUI('wo-parts-list','wo-add-part-btn', w.parts||[]);
+}
+
+function buildWOModal(w) {
+  const isEdit = !!w;
+  const v = f => esc(w?w[f]||'':'');
+  const jobs = w?w.jobs||[]:[];
+  return `<div class="modal-overlay open" id="wo-modal">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div class="modal-header">
+        <button class="btn-icon" onclick="closeModal('wo-modal')"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 12H5M12 5l-7 7 7 7"/></svg></button>
+        <span class="modal-title">${isEdit?'Edit Work Order':'New Work Order'}</span>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div class="fg">
+            <div class="fl"><label>Task / Work Order #</label><input type="text" id="wo-task" placeholder="e.g. T-40883" value="${v('taskNumber')}"></div>
+            <div class="fl"><label>Property Type</label><select id="wo-type">${PROP_TYPES.map(t=>`<option value="${t}"${w&&w.propertyType===t?' selected':''}>${t}</option>`).join('')}</select></div>
+          </div>
+          <div class="fl ff"><label>Address *</label><input type="text" id="wo-address" placeholder="Street address" value="${v('address')}"></div>
+          <div class="fl ff"><label>Suburb</label><input type="text" id="wo-suburb" placeholder="Suburb" value="${v('suburb')}"></div>
+          <div class="fg">
+            <div class="fl"><label>Techs Required</label><input type="number" id="wo-techs" min="1" max="10" value="${w?w.techs:1}" placeholder="1"></div>
+            <div class="fl"><label>Estimated Time</label><input type="text" id="wo-time" placeholder="e.g. 3h, 1 day" value="${v('estimatedTime')}"></div>
+          </div>
+          <div class="fl ff"><label>Access Notes</label><input type="text" id="wo-access" placeholder="Keys, codes, entry requirements…" value="${v('accessNotes')}"></div>
+          <div style="display:flex;flex-wrap:wrap;gap:16px;padding:8px 0;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <input type="checkbox" id="wo-lift" style="width:18px;height:18px;" ${w&&w.scissorLift?'checked':''}>
+              <label for="wo-lift" style="font-size:13px;color:var(--text2);cursor:pointer;">Scissor lift required</label>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <input type="checkbox" id="wo-ladder10" style="width:18px;height:18px;" ${w&&w.ladder10?'checked':''}>
+              <label for="wo-ladder10" style="font-size:13px;color:var(--text2);cursor:pointer;">10ft ladder required</label>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <input type="checkbox" id="wo-ladder12" style="width:18px;height:18px;" ${w&&w.ladder12?'checked':''}>
+              <label for="wo-ladder12" style="font-size:13px;color:var(--text2);cursor:pointer;">12ft ladder required</label>
+            </div>
+          </div>
+          <div class="fl ff">
+            <label>Scope Of Works (one per line)</label>
+            <textarea id="wo-jobs" rows="4" placeholder="e.g.\n2x spitfire replacement\n1x quickfit investigation">${jobs.join('\n')}</textarea>
+          </div>
+          <div>
+            <label style="font-size:12px;color:var(--text2);display:block;margin-bottom:6px;">Parts Required</label>
+            <div class="parts-list" id="wo-parts-list"></div>
+            <button class="btn btn-secondary btn-sm" id="wo-add-part-btn" type="button">+ Add Part</button>
+          </div>
+          <div class="fl ff"><label>Other Notes</label><textarea id="wo-notes" rows="3" placeholder="Any other notes…">${v('notes')}</textarea></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('wo-modal')">Cancel</button>
+        <button class="btn btn-primary" style="flex:1" onclick="saveWO(${isEdit?`'${w.id}'`:null})">${isEdit?'Save Changes':'Add Work Order'}</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function setupPartsUI(listId, btnId, existing=[]) {
+  const list = document.getElementById(listId);
+  const btn = document.getElementById(btnId);
+  if(!list||!btn)return;
+  existing.forEach(p=>addPartRow(list,p));
+  btn.onclick = ()=>addPartRow(list,'');
+}
+
+function addPartRow(list, val='') {
+  const row = document.createElement('div');
+  row.className='part-row';
+  row.innerHTML=`<input type="text" placeholder="Part name / description" value="${esc(val)}"><button type="button" onclick="this.parentElement.remove()">×</button>`;
+  list.appendChild(row);
+}
+
+function saveWO(editId) {
+  const address = document.getElementById('wo-address').value.trim();
+  if(!address){toast('Address is required');return;}
+  const parts = [...document.querySelectorAll('#wo-parts-list .part-row input')].map(i=>i.value.trim()).filter(Boolean);
+  const jobsRaw = document.getElementById('wo-jobs').value;
+  const jobs = jobsRaw.split('\n').map(s=>s.trim()).filter(Boolean);
+  const wo = {
+    id: editId||('wo'+Date.now()),
+    taskNumber: document.getElementById('wo-task').value.trim(),
+    propertyType: document.getElementById('wo-type').value,
+    address,
+    suburb: document.getElementById('wo-suburb').value.trim(),
+    techs: parseInt(document.getElementById('wo-techs').value)||1,
+    estimatedTime: document.getElementById('wo-time').value.trim(),
+    accessNotes: document.getElementById('wo-access').value.trim(),
+    scissorLift: document.getElementById('wo-lift').checked,
+    ladder10: document.getElementById('wo-ladder10').checked,
+    ladder12: document.getElementById('wo-ladder12').checked,
+    jobs,
+    parts,
+    notes: document.getElementById('wo-notes').value.trim(),
+    createdAt: editId?(workOrders.find(x=>x.id===editId)?.createdAt||Date.now()):Date.now(),
+    createdBy: state.currentUser.id,
+    updatedAt: Date.now(),
+  };
+  if(editId) workOrders = workOrders.map(x=>x.id===editId?wo:x);
+  else workOrders.push(wo);
+  saveAll();closeModal('wo-modal');renderWOs();
+  toast(editId?'Work order updated ✓':'Work order added ✓');
+}
+
+function deleteWO(id) {
+  if(!confirm('Delete this work order?'))return;
+  workOrders=workOrders.filter(x=>x.id!==id);
+  saveAll();renderWOs();toast('Work order deleted');
+}
+
+// ══════════════════════════
+// REPORTS SCREEN
+// ══════════════════════════
+function renderReports(){
+  const q=(document.getElementById('report-search')?.value||'').toLowerCase();
+  const list=document.getElementById('reports-list');
+  const completed=inspections.filter(i=>i.status==='complete').sort((a,b)=>b.date-a.date);
+  const filtered=completed.filter(i=>{const p=properties.find(x=>x.id===i.propertyId);return(p?p.name:'').toLowerCase().includes(q);});
+  if(!filtered.length){list.innerHTML=`<div class="empty"><div class="empty-icon">📄</div><div class="empty-text">No completed inspections</div></div>`;return;}
+  list.innerHTML=filtered.map(ins=>{
+    const p=properties.find(x=>x.id===ins.propertyId)||{name:'Unknown'};
+    const fails=ins.assets.filter(a=>a.status==='fail').length;
+    const passes=ins.assets.filter(a=>a.status==='pass').length;
+    const bc=fails===0?'pass':'fail';
+    return`<div class="card"><div class="row-between"><span style="font-weight:500">${esc(p.name)}</span><span class="badge badge-${bc}">${fails===0?'All Pass':fails+' Fail'}</span></div><div class="text-xs" style="margin-top:4px;">${fmtDateLong(ins.date)} · ${passes} pass / ${fails} fail</div><div style="display:flex;gap:8px;margin-top:.75rem;"><button class="btn btn-secondary btn-sm" onclick="exportInspectionPDF('${ins.id}')">📄 PDF Report</button><button class="btn btn-secondary btn-sm" onclick="exportInspectionCSV('${ins.id}')">📊 CSV</button></div></div>`;
+  }).join('');
+}
+
+// ══════════════════════════
+// SETTINGS
+// ══════════════════════════
+function renderSettings(){
+  const u=state.currentUser;if(!u)return;
+  document.getElementById('settings-user-info').innerHTML=`<div style="display:flex;align-items:center;gap:12px;"><div class="avatar" style="width:44px;height:44px;font-size:16px;">${u.initials}</div><div><div style="font-weight:500">${u.name}</div><div class="text-xs">${u.username}</div><div class="text-xs">${u.role==='admin'?'Administrator':'Technician'}</div></div></div>`;
+  if(document.getElementById('admin-data-card'))
+    document.getElementById('admin-data-card').style.display=u.isAdmin?'block':'none';
+  buildBottomNav('set-bottomnav','settings');
+}
+
+// ══════════════════════════
+// EXPORT
+// ══════════════════════════
+function exportInspectionPDF(insId,isDraft=false){
+  const ins=inspections.find(i=>i.id===insId);if(!ins)return;
+  const p=properties.find(x=>x.id===ins.propertyId)||{name:'Unknown'};
+  const inspector=USERS.find(u=>u.id===ins.inspectorId)||{name:'Unknown'};
+  const jsPDF=window.jspdf.jsPDF;
+  const doc=new jsPDF({unit:'mm',format:'a4'});
+  const W=210,M=18,lw=W-M*2;let y=M;
+  doc.setFillColor(15,17,23);doc.rect(0,0,W,32,'F');
+  doc.setFontSize(18);doc.setFont('helvetica','bold');doc.setTextColor(240,242,248);doc.text('VERIFY',M,20);
+  doc.setFontSize(8);doc.setFont('helvetica','normal');doc.setTextColor(100,110,130);doc.text('BY VERSATILE',M,26);
+  doc.setFontSize(9);doc.setFont('helvetica','normal');doc.setTextColor(150);doc.text('Service Report',W-M,20,{align:'right'});
+  y=42;
+  doc.setFontSize(14);doc.setFont('helvetica','bold');doc.setTextColor(20);doc.text('Property Inspection Report',M,y);y+=8;
+  doc.setFontSize(9);doc.setFont('helvetica','normal');doc.setTextColor(100);doc.text('Generated: '+new Date().toLocaleString(),M,y);y+=8;
+  doc.setDrawColor(220);doc.line(M,y,W-M,y);y+=7;
+  doc.setFontSize(11);doc.setFont('helvetica','bold');doc.setTextColor(20);doc.text('Property Details',M,y);y+=6;
+  [[' Property',p.name],[' Address',p.address],[' Owner',p.owner],[' Inspector',inspector.name],[' Date',fmtDateLong(ins.date)]].forEach(f=>{if(!f[1])return;doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(100);doc.text(f[0]+':',M,y);doc.setFont('helvetica','normal');doc.setTextColor(20);doc.text(f[1],M+32,y);y+=5;});
+  if(ins.reportNotes){y+=2;doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(100);doc.text(' Notes:',M,y);y+=5;const lines=doc.splitTextToSize(ins.reportNotes,lw);doc.setFont('helvetica','normal');doc.setTextColor(40);lines.forEach(l=>{doc.text(l,M,y);y+=4.5;});}
+  y+=4;doc.line(M,y,W-M,y);y+=7;
+  doc.setFontSize(11);doc.setFont('helvetica','bold');doc.setTextColor(20);doc.text('Assets',M,y);y+=6;
+  ins.assets.forEach((ia,i)=>{
+    if(y>260){doc.addPage();y=M;}
+    doc.setFontSize(10);doc.setFont('helvetica','bold');doc.setTextColor(20);doc.text((i+1)+'. '+ia.name,M,y);
+    const stColor=ia.status==='pass'?[39,80,10]:ia.status==='fail'?[121,31,31]:[163,110,0];
+    doc.setTextColor(...stColor);doc.text((ia.status||'Pending').toUpperCase(),W-M,y,{align:'right'});doc.setTextColor(20);y+=5;
+    doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(90);
+    const a=assets.find(x=>x.id===ia.assetId)||{};
+    if(a.location){doc.text('Location: '+a.location,M+4,y);y+=4;}
+    if(ia.customerRemarks&&ia.status!=='pass'){const lines=doc.splitTextToSize('Remarks: '+ia.customerRemarks,lw-8);doc.setTextColor(163,45,45);lines.forEach(l=>{doc.text(l,M+4,y);y+=4;});doc.setTextColor(20);}
+    y+=2;
+  });
+  if(ins.sig){if(y>250){doc.addPage();y=M;}y+=4;doc.line(M,y,W-M,y);y+=6;doc.setFontSize(11);doc.setFont('helvetica','bold');doc.setTextColor(20);doc.text('Inspector Signature',M,y);y+=6;try{doc.addImage(ins.sig,'PNG',M,y,70,24);}catch(e){}y+=28;}
+  if(isDraft){const pc=doc.internal.getNumberOfPages();for(let pg=1;pg<=pc;pg++){doc.setPage(pg);doc.setFontSize(60);doc.setFont('helvetica','bold');doc.setTextColor(220,220,220);doc.text('DRAFT',W/2,148,{align:'center',angle:45});}}
+  doc.save('verify-'+(isDraft?'draft-':'report-')+p.name.replace(/\s+/g,'-')+'-'+fmtDate(ins.date)+'.pdf');
+  toast(isDraft?'Draft PDF exported':'PDF exported');
+}
+
+function exportInspectionCSV(insId){
+  const ins=inspections.find(i=>i.id===insId);if(!ins)return;
+  const p=properties.find(x=>x.id===ins.propertyId)||{name:'Unknown'};
+  const rows=[['Property','Date','Inspector','Category','Asset','Location','Ref','Status','Customer Remarks']];
+  const inspector=USERS.find(u=>u.id===ins.inspectorId)||{name:''};
+  ins.assets.forEach(ia=>{const a=assets.find(x=>x.id===ia.assetId)||{};rows.push([p.name,fmtDateLong(ins.date),inspector.name,ia.category,ia.name,a.location||'',a.ref||'',ia.status||'',ia.customerRemarks||'']);});
+  const csv=rows.map(r=>r.map(v=>'"'+(v||'').replace(/"/g,'""')+'"').join(',')).join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});
+  const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='verify-'+p.name.replace(/\s+/g,'-')+'.csv';link.click();
+  toast('CSV exported');
+}
+
+function exportAssetRegisterCSV(){
+  const propAssets=state.currentPropertyId?assets.filter(a=>a.propertyId===state.currentPropertyId):assets;
+  const rows=[['Ref','Category','Variant','Name','Location','Base Date','Notes']];
+  propAssets.forEach(a=>rows.push([a.ref,a.category,a.variant,a.name,a.location,a.baseDate,a.notes]));
+  const csv=rows.map(r=>r.map(v=>'"'+(v||'').replace(/"/g,'""')+'"').join(',')).join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});
+  const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='asset-register.csv';link.click();
+  toast('CSV exported');
+}
+
+function importCSV(evt){
+  const file=evt.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const lines=e.target.result.split('\n').filter(Boolean);
+    const headers=lines[0].split(',').map(h=>h.replace(/"/g,'').trim().toLowerCase());
+    let count=0;
+    for(let i=1;i<lines.length;i++){
+      const vals=lines[i].split(',').map(v=>v.replace(/"/g,'').trim());if(!vals[0])continue;
+      const cat=vals[headers.indexOf('category')]||'';
+      const a={id:'a'+Date.now()+i,propertyId:state.currentPropertyId,category:cat||'Unknown',variant:vals[headers.indexOf('variant')]||'',name:vals[headers.indexOf('name')]||vals[headers.indexOf('variant')]||cat,location:vals[headers.indexOf('location')]||'',ref:vals[headers.indexOf('ref')]||'VFA-IMP-'+i,baseDate:vals[headers.indexOf('base date')]||'',notes:'',extra:{},createdAt:Date.now(),createdBy:state.currentUser?.id,createdByName:state.currentUser?.name,status:null,timeline:[{ts:Date.now(),user:state.currentUser?.name,event:'Imported via CSV'}]};
+      assets.push(a);count++;
+    }
+    saveAll();toast(`Imported ${count} assets`);if(state.currentPropertyId)renderPropertyDetail();
+  };reader.readAsText(file);
+}
+
+// ══════════════════════════
+// SIGNATURE
+// ══════════════════════════
+let sigCanvas,sigCtx,sigDrawing=false,lastX=0,lastY=0;
+function initSig(){
+  sigCanvas=document.getElementById('sig-canvas');if(!sigCanvas)return;
+  const wrap=sigCanvas.parentElement;sigCanvas.width=wrap.offsetWidth||300;sigCanvas.height=110;
+  sigCtx=sigCanvas.getContext('2d');sigCtx.strokeStyle='#f0f2f8';sigCtx.lineWidth=2;sigCtx.lineCap='round';
+  function pos(e){const r=sigCanvas.getBoundingClientRect();const src=e.touches?e.touches[0]:e;return{x:(src.clientX-r.left)*(sigCanvas.width/r.width),y:(src.clientY-r.top)*(sigCanvas.height/r.height)};}
+  sigCanvas.onmousedown=e=>{sigDrawing=true;const p=pos(e);lastX=p.x;lastY=p.y;};
+  sigCanvas.onmousemove=e=>{if(!sigDrawing)return;const p=pos(e);sigCtx.beginPath();sigCtx.moveTo(lastX,lastY);sigCtx.lineTo(p.x,p.y);sigCtx.stroke();lastX=p.x;lastY=p.y;};
+  sigCanvas.onmouseup=sigCanvas.onmouseleave=()=>sigDrawing=false;
+  sigCanvas.addEventListener('touchstart',e=>{e.preventDefault();sigDrawing=true;const p=pos(e);lastX=p.x;lastY=p.y;},{passive:false});
+  sigCanvas.addEventListener('touchmove',e=>{e.preventDefault();if(!sigDrawing)return;const p=pos(e);sigCtx.beginPath();sigCtx.moveTo(lastX,lastY);sigCtx.lineTo(p.x,p.y);sigCtx.stroke();lastX=p.x;lastY=p.y;},{passive:false});
+  sigCanvas.addEventListener('touchend',()=>sigDrawing=false);
+}
+function clearSig(){if(sigCtx)sigCtx.clearRect(0,0,sigCanvas.width,sigCanvas.height);}
+function getSigData(){if(!sigCanvas)return null;const blank=document.createElement('canvas');blank.width=sigCanvas.width;blank.height=sigCanvas.height;return sigCanvas.toDataURL()===blank.toDataURL()?null:sigCanvas.toDataURL();}
+
+
+// ══════════════════════════
+// WORK ORDER DETAIL & COMPLETION
+// ══════════════════════════
+const EMAILJS_SERVICE = 'service_g09feda';
+const EMAILJS_TEMPLATE = 'template_ggbka8p';
+const EMAILJS_KEY = 'KIeKJJeTkb5JFwTcb';
+
+let woDetailPhotos = [];
+
+function openWODetail(id) {
+  const w = workOrders.find(x=>x.id===id);
+  if(!w) return;
+  const isAdmin = state.currentUser?.isAdmin;
+  const isCompleted = !!w.completedAt;
+  const photos = w.completionPhotos||[];
+
+  const jobsHtml = (w.jobs||[]).length?`<div class="card"><div class="card-title">Scope Of Works</div><ul class="wo-items" style="gap:5px;">${w.jobs.map(j=>`<li style="font-size:13px;color:var(--text2);">${esc(j)}</li>`).join('')}</ul></div>`:'';
+  const partsHtml = (w.parts||[]).length?`<div class="card"><div class="card-title">Parts Required</div><div style="display:flex;gap:6px;flex-wrap:wrap;">${w.parts.map(p=>`<span class="part-tag">🔧 ${esc(p)}</span>`).join('')}</div></div>`:'';
+  const equipHtml = (w.scissorLift||w.ladder10||w.ladder12)?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:.75rem;">${w.scissorLift?'<span class="lift-badge">✂ Scissor Lift</span>':''}${w.ladder10?'<span class="lift-badge">🪜 10ft Ladder</span>':''}${w.ladder12?'<span class="lift-badge">🪜 12ft Ladder</span>':''}</div>`:'';
+
+  const completionSection = isCompleted ? `
+    <div class="card" style="border-color:var(--pass-border);">
+      <div class="card-title" style="color:var(--pass);">✓ Completed</div>
+      <div style="display:grid;gap:6px;margin-bottom:.75rem;">
+        <div><span class="text-xs">Completed by</span><div style="font-size:13px;">${esc(w.completedBy)}</div></div>
+        <div><span class="text-xs">Date</span><div style="font-size:13px;">${fmtDateLong(w.completedAt)}</div></div>
+        ${w.completionNotes?`<div><span class="text-xs">Completion notes</span><div style="font-size:13px;color:var(--text2);">${esc(w.completionNotes)}</div></div>`:''}
+      </div>
+      ${photos.length?`<div class="wo-section-label">Photos</div><div class="completion-photos">${photos.map(s=>`<img class="completion-photo" src="${s}" onclick="openPhoto('${s}')">`).join('')}</div>`:''}
+    </div>` : `
+    <div class="card">
+      <div class="card-title">Completion</div>
+      <div class="fl ff" style="margin-bottom:10px;">
+        <label>Completion Notes</label>
+        <textarea id="wo-completion-notes" rows="4" placeholder="Describe what was done, any issues, parts used on site…">${esc(w.completionNotes||'')}</textarea>
+      </div>
+      <div class="wo-section-label">Photos</div>
+      <div class="completion-photos" id="wo-completion-photos">
+        ${photos.map(s=>`<img class="completion-photo" src="${s}" onclick="openPhoto('${s}')">`).join('')}
+        <label class="completion-photo-add"><span>+</span><span style="font-size:10px;">Photo</span><input type="file" accept="image/*" multiple style="display:none" onchange="addWOPhotos(event,'${id}')"></label>
+      </div>
+    </div>
+    <div id="wo-send-status"></div>
+    <button class="btn btn-primary btn-full" onclick="completeWO('${id}')">✓ Mark Complete &amp; Send Report</button>`;
+
+  const html = `<div class="modal-overlay open" id="wo-detail-modal">
+    <div class="modal-sheet" style="max-height:95vh;">
+      <div class="modal-handle"></div>
+      <div class="modal-header">
+        <button class="btn-icon" onclick="closeModal('wo-detail-modal')"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 12H5M12 5l-7 7 7 7"/></svg></button>
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:11px;font-family:monospace;color:var(--accent);font-weight:600;">${esc(w.taskNumber)}</div>
+          <div class="modal-title">${esc(w.address)}${w.suburb?', '+esc(w.suburb):''}</div>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:.75rem;">
+          <span class="badge badge-neutral" style="font-size:10px;">${esc(w.propertyType||'—')}</span>
+          <span style="font-size:12px;color:var(--text2);">${w.techs||1} tech${w.techs>1?'s':''}</span>
+          <span style="font-size:12px;color:var(--text2);">·</span>
+          <span style="font-size:12px;color:var(--text2);">${esc(w.estimatedTime||'—')}</span>
+        </div>
+        ${equipHtml}
+        ${w.accessNotes?`<div class="card"><div class="card-title">Access</div><div style="font-size:13px;color:var(--text3);font-style:italic;">🔑 ${esc(w.accessNotes)}</div></div>`:''}
+        ${jobsHtml}
+        ${partsHtml}
+        ${w.notes?`<div class="card"><div class="card-title">Notes</div><div style="font-size:13px;color:var(--text2);">${esc(w.notes)}</div></div>`:''}
+        ${completionSection}
+      </div>
+    </div>
+  </div>`;
+  document.body.insertAdjacentHTML('beforeend', html);
+  woDetailPhotos = [...(w.completionPhotos||[])];
+}
+
+function addWOPhotos(event, woId) {
+  const files = [...event.target.files];
+  const container = document.getElementById('wo-completion-photos');
+  files.forEach(file=>{
+    const reader = new FileReader();
+    reader.onload = e=>{
+      woDetailPhotos.push(e.target.result);
+      const img = document.createElement('img');
+      img.className='completion-photo';
+      img.src=e.target.result;
+      img.onclick=()=>openPhoto(e.target.result);
+      container.insertBefore(img, container.lastElementChild);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function completeWO(id) {
+  const w = workOrders.find(x=>x.id===id);
+  if(!w) return;
+  const notes = document.getElementById('wo-completion-notes')?.value.trim()||'';
+  const toEmail = 'versatilefireprotection@gmail.com';
+
+  w.completionNotes = notes;
+  w.completionPhotos = woDetailPhotos;
+  w.completedAt = Date.now();
+  w.completedBy = state.currentUser.name;
+  saveAll();
+
+  const statusEl = document.getElementById('wo-send-status');
+  if(statusEl) { statusEl.className='send-status sending'; statusEl.textContent='⏳ Generating report and sending email…'; }
+
+  try {
+    await sendCompletionEmail(w, toEmail);
+    if(statusEl) { statusEl.className='send-status sent'; statusEl.textContent='✓ Report sent to '+toEmail; }
+    toast('Work order completed and report sent ✓');
+    setTimeout(()=>{ closeModal('wo-detail-modal'); renderWOs(); }, 1500);
+  } catch(err) {
+    console.error(err);
+    if(statusEl) { statusEl.className='send-status error'; statusEl.textContent='⚠ Email failed — work order still saved. Error: '+err.message; }
+    renderWOs();
+  }
+}
+
+async function sendCompletionEmail(w, toEmail) {
+  emailjs.init(EMAILJS_KEY);
+
+  // Build the report text
+  const lines = [
+    'WORK ORDER COMPLETION REPORT',
+    '============================',
+    '',
+    `Task Number:    ${w.taskNumber||'—'}`,
+    `Address:        ${w.address}${w.suburb?', '+w.suburb:''}`,
+    `Property Type:  ${w.propertyType||'—'}`,
+    `Techs Required: ${w.techs||'—'}`,
+    `Est. Time:      ${w.estimatedTime||'—'}`,
+    '',
+    `Completed By:   ${w.completedBy}`,
+    `Completed At:   ${new Date(w.completedAt).toLocaleString('en-AU')}`,
+    '',
+  ];
+  if(w.accessNotes) lines.push(`Access Notes:   ${w.accessNotes}`, '');
+  if((w.jobs||[]).length) {
+    lines.push('SCOPE OF WORKS', '--------------');
+    w.jobs.forEach(j=>lines.push('  • '+j));
+    lines.push('');
+  }
+  if((w.parts||[]).length) {
+    lines.push('PARTS REQUIRED', '--------------');
+    w.parts.forEach(p=>lines.push('  • '+p));
+    lines.push('');
+  }
+  const equipment = [w.scissorLift?'Scissor Lift':null, w.ladder10?'10ft Ladder':null, w.ladder12?'12ft Ladder':null].filter(Boolean);
+  if(equipment.length) { lines.push('EQUIPMENT', '---------', ...equipment.map(e=>'  • '+e), ''); }
+  if(w.notes) lines.push('ADMIN NOTES', '-----------', w.notes, '');
+  lines.push('COMPLETION NOTES', '----------------', w.completionNotes||'(none)', '');
+  lines.push(`Photos attached: ${(w.completionPhotos||[]).length}`);
+  const reportText = lines.join('\n');
+
+  // EmailJS can only send text — we send the report as the body
+  // and note how many photos there are (base64 attachments are too large for EmailJS free tier)
+  const templateParams = {
+    to_email: toEmail,
+    task_number: w.taskNumber||'Work Order',
+    address: w.address+(w.suburb?', '+w.suburb:''),
+    completed_by: w.completedBy,
+    completed_date: new Date(w.completedAt).toLocaleString('en-AU'),
+    notes: w.completionNotes||'(none)',
+    report_text: reportText,
+    photo_count: (w.completionPhotos||[]).length,
+  };
+
+  await emailjs.send(EMAILJS_SERVICE, EMAILJS_TEMPLATE, templateParams);
+
+  // Also trigger a zip download with photos
+  if((w.completionPhotos||[]).length > 0) {
+    await downloadCompletionZip(w, reportText);
+  }
+}
+
+async function downloadCompletionZip(w, reportText) {
+  const zip = new JSZip();
+  const folderName = `${w.taskNumber||'WO'} — ${w.address}${w.suburb?' '+w.suburb:''}`.replace(/[/\\:*?"<>|]/g,'-');
+  const folder = zip.folder(folderName);
+  folder.file('completion-report.txt', reportText);
+  (w.completionPhotos||[]).forEach((dataUrl, i)=>{
+    const ext = dataUrl.startsWith('data:image/png')?'png':dataUrl.startsWith('data:image/gif')?'gif':'jpg';
+    const base64 = dataUrl.split(',')[1];
+    folder.file(`photo-${i+1}.${ext}`, base64, {base64:true});
+  });
+  const blob = await zip.generateAsync({type:'blob'});
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = folderName+'.zip';
+  link.click();
+}
+
+// ══════════════════════════
+// UTILS
+// ══════════════════════════
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function fmtDate(ts){if(!ts)return'';return new Date(ts).toLocaleDateString('en-AU',{day:'2-digit',month:'2-digit',year:'2-digit'});}
+function fmtDateLong(ts){if(!ts)return'';return new Date(ts).toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'});}
+function closeModal(id){const el=document.getElementById(id);if(el)el.remove();}
+function openPhoto(src){document.getElementById('lightbox-img').src=src;document.getElementById('lightbox').classList.add('open');}
+function closeLightbox(){document.getElementById('lightbox').classList.remove('open');}
+function clearAllData(){if(!confirm('Delete ALL data? This cannot be undone.'))return;properties=[];inspections=[];assets=[];auditLog=[];workOrders=[];saveAll();localStorage.removeItem('vv_migrated_v3');renderProperties();toast('All data cleared');}
+
+// ══════════════════════════
+// INIT
+// ══════════════════════════
+const savedSession=load('vv_session',null);
+if(savedSession){const u=USERS.find(x=>x.id===savedSession);if(u){state.currentUser=u;afterLogin();}}
+</script>
+</body>
+</html>
